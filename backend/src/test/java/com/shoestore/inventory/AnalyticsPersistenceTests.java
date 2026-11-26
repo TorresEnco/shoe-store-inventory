@@ -3,6 +3,7 @@ package com.shoestore.inventory;
 import com.shoestore.inventory.analytics.application.ports.out.AnalyticsRepositoryPort;
 import com.shoestore.inventory.analytics.infrastructure.adapters.in.web.AnalyticsController;
 import com.shoestore.inventory.analytics.application.ports.in.GetParetoAnalysisUseCase;
+import com.shoestore.inventory.shared.time.BusinessTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.SpringApplication;
@@ -57,7 +58,7 @@ class AnalyticsPersistenceTests {
                 "--spring.jpa.show-sql=false", "--logging.level.org.hibernate.SQL=WARN",
                 "--server.address=127.0.0.1", "--server.port=0")) {
             var jdbc = app.getBean(JdbcTemplate.class);
-            var now = LocalDateTime.now().minusSeconds(2).withNano(0);
+            var now = BusinessTime.now().minusSeconds(2).withNano(0);
             var cutoff = now.minusDays(45);
             jdbc.update("insert into users (id, username, role) values (101, 'analytics-fixture', 'ADMIN')");
             jdbc.update("insert into colors (id, name) values (1, 'Negro')");

@@ -8,6 +8,7 @@ import com.shoestore.inventory.analytics.domain.model.ModelRotationMetric;
 import com.shoestore.inventory.analytics.domain.model.ParetoReport;
 import com.shoestore.inventory.product.application.ports.out.ProductRepositoryPort;
 import com.shoestore.inventory.product.domain.model.Product;
+import com.shoestore.inventory.shared.time.BusinessTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +34,7 @@ public class AnalyticsService implements GetParetoAnalysisUseCase {
 
     @Autowired
     public AnalyticsService(AnalyticsRepositoryPort analytics, ProductRepositoryPort products) {
-        this(analytics, products, Clock.systemDefaultZone());
+        this(analytics, products, Clock.system(BusinessTime.ZONE));
     }
 
     AnalyticsService(AnalyticsRepositoryPort analytics, ProductRepositoryPort products, Clock clock) {
@@ -45,7 +46,7 @@ public class AnalyticsService implements GetParetoAnalysisUseCase {
     @Override
     public ParetoReport getParetoReport(int days) {
         if (days < 1 || days > 365) throw new IllegalArgumentException("El período debe estar entre 1 y 365 días.");
-        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime now = LocalDateTime.now(clock.withZone(BusinessTime.ZONE));
         var aggregates = analytics.findSalesByProductSince(now.minusDays(days), now);
         Map<Long, Product> catalog = new HashMap<>();
         products.findAll().forEach(product -> catalog.put(product.getId(), product));

@@ -8,6 +8,7 @@ import com.shoestore.inventory.product.application.ports.out.ProductRepositoryPo
 import com.shoestore.inventory.product.domain.model.Product;
 import com.shoestore.inventory.product.domain.model.ProductVariant;
 import com.shoestore.inventory.product.domain.model.Color;
+import com.shoestore.inventory.shared.time.BusinessTime;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -22,7 +23,7 @@ class AnalyticsServiceTests {
     private final AnalyticsRepositoryPort analytics = mock(AnalyticsRepositoryPort.class);
     private final ProductRepositoryPort products = mock(ProductRepositoryPort.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-26T12:00:00Z"), ZoneOffset.UTC);
-    private final LocalDateTime now = LocalDateTime.now(clock);
+    private final LocalDateTime now = LocalDateTime.now(clock.withZone(BusinessTime.ZONE));
     private final AnalyticsService service = new AnalyticsService(analytics, products, clock);
 
     private ProductSalesAggregate row(long product, Long color, String revenue) {

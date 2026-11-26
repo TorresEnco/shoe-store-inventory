@@ -18,5 +18,5 @@ public interface SpringDataSaleRepository extends JpaRepository<SaleJpaEntity, L
 
 	List<SaleJpaEntity> findByUserIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(Long userId, LocalDateTime start, LocalDateTime end);
 
-	List<SaleJpaEntity> findByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
+	List<SaleJpaEntity> findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(LocalDateTime start, LocalDateTime end);
 }

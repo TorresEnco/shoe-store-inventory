@@ -3,6 +3,7 @@ package com.shoestore.inventory.sale.infrastructure.adapters.out.persistence.ent
 import com.shoestore.inventory.customer.infrastructure.adapters.out.persistence.entity.CustomerJpaEntity;
 import com.shoestore.inventory.sale.domain.model.PaymentType;
 import com.shoestore.inventory.sale.domain.model.SaleStatus;
+import com.shoestore.inventory.shared.time.BusinessTime;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -64,7 +65,7 @@ public class SaleJpaEntity {
 	@PrePersist
 	void onCreate() {
 		if (createdAt == null) {
-			createdAt = LocalDateTime.now();
+			createdAt = BusinessTime.now();
 		}
 	}
 

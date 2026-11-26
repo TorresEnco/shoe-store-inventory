@@ -12,10 +12,12 @@ import com.shoestore.inventory.sale.application.ports.out.SaleRepositoryPort;
 import com.shoestore.inventory.sale.domain.model.Sale;
 import com.shoestore.inventory.sale.domain.model.SaleItem;
 import com.shoestore.inventory.sale.domain.model.SaleStatus;
+import com.shoestore.inventory.shared.time.BusinessTime;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -24,18 +26,23 @@ import java.util.UUID;
 @Service
 @Transactional(readOnly = true)
 public class SaleService implements ProcessSaleUseCase, CancelSaleUseCase, GetSalesHistoryUseCase {
-
 	private final SaleRepositoryPort saleRepositoryPort;
 	private final ProductRepositoryPort productRepositoryPort;
 	private final CustomerRepositoryPort customerRepositoryPort;
+	private final Clock clock;
 
+	@Autowired
 	public SaleService(SaleRepositoryPort saleRepositoryPort, ProductRepositoryPort productRepositoryPort,
 			CustomerRepositoryPort customerRepositoryPort) {
+		this(saleRepositoryPort, productRepositoryPort, customerRepositoryPort, Clock.system(BusinessTime.ZONE));
+	}
+	SaleService(SaleRepositoryPort saleRepositoryPort, ProductRepositoryPort productRepositoryPort,
+			CustomerRepositoryPort customerRepositoryPort, Clock clock) {
 		this.saleRepositoryPort = saleRepositoryPort;
 		this.productRepositoryPort = productRepositoryPort;
 		this.customerRepositoryPort = customerRepositoryPort;
+		this.clock = clock;
 	}
-
 	@Override
 	@Transactional
 	public Sale processSale(Sale sale, UUID requestKey, String requestHash) {
@@ -47,7 +54,6 @@ public class SaleService implements ProcessSaleUseCase, CancelSaleUseCase, GetSa
 		saleRepositoryPort.completeRequest(sale.getUserId(), requestKey, created.getId());
 		return created;
 	}
-
 	@Override
 	@Transactional
 	public Sale processSale(Sale sale) {
@@ -55,7 +61,6 @@ public class SaleService implements ProcessSaleUseCase, CancelSaleUseCase, GetSa
 		if (sale.getCustomerName() == null || sale.getCustomerName().isBlank()) {
 			sale.setCustomerName("Público General");
 		}
-
 		for (SaleItem item : sale.getItems()) {
 			var variant = productRepositoryPort.findVariantById(item.getVariantId())
 					.orElseThrow(() -> new InvalidSaleException("La variante seleccionada ya no existe."));
@@ -66,13 +71,10 @@ public class SaleService implements ProcessSaleUseCase, CancelSaleUseCase, GetSa
 			}
 		}
 		attachCustomer(sale);
-
 		changeStock(sale, -1);
-
 		sale.setStatus(SaleStatus.COMPLETED);
 		return saleRepositoryPort.save(sale);
 	}
-
 	@Override
 	@Transactional
 	public Sale cancelSale(Long saleId) {
@@ -81,9 +83,7 @@ public class SaleService implements ProcessSaleUseCase, CancelSaleUseCase, GetSa
 		if (sale.getStatus() == SaleStatus.CANCELLED) {
 			throw new SaleAlreadyCancelledException();
 		}
-
 		changeStock(sale, 1);
-
 		sale.setStatus(SaleStatus.CANCELLED);
 		return saleRepositoryPort.save(sale);
 	}
@@ -97,13 +97,12 @@ public class SaleService implements ProcessSaleUseCase, CancelSaleUseCase, GetSa
 
 	@Override
 	public List<Sale> getTodaySales(Long ownerId) {
-		LocalDate today = LocalDate.now();
+		LocalDate today = LocalDate.now(clock.withZone(BusinessTime.ZONE));
 		if (ownerId != null) {
 			return saleRepositoryPort.findByOwnerAndDateRange(ownerId, today.atStartOfDay(), today.plusDays(1).atStartOfDay());
 		}
 		return saleRepositoryPort.findByDateRange(today.atStartOfDay(), today.plusDays(1).atStartOfDay());
 	}
-
 	@Override
 	public java.util.Optional<Sale> findVisibleSale(Long id, Long ownerId) {
 		return saleRepositoryPort.findById(id).filter(sale -> ownerId == null || ownerId.equals(sale.getUserId()));
@@ -116,15 +115,12 @@ public class SaleService implements ProcessSaleUseCase, CancelSaleUseCase, GetSa
 		boolean hasName = rawName != null && !rawName.isBlank()
 				&& !"Público General".equalsIgnoreCase(rawName.trim()) && !typedPhone;
 		boolean hasPhone = rawPhone != null && !rawPhone.isBlank();
-
 		if (!hasName && !hasPhone) {
 			return;
 		}
-
 		String phone = hasPhone ? rawPhone.trim() : (typedPhone ? rawName.trim() : null);
 		String name = hasName ? rawName.trim() : "Cliente";
 		String query = phone != null ? phone : name;
-
 		Customer customer = customerRepositoryPort.findByNameOrPhone(query).stream()
 				.filter(candidate -> (candidate.getPhone() != null && candidate.getPhone().equals(query))
 						|| (candidate.getName() != null && candidate.getName().equalsIgnoreCase(query)))
@@ -136,17 +132,14 @@ public class SaleService implements ProcessSaleUseCase, CancelSaleUseCase, GetSa
 					created.setTotalPurchases(0);
 					return created;
 				});
-
 		int pairs = sale.getItems().stream()
 				.mapToInt(item -> item.getQuantity() == null ? 0 : item.getQuantity())
 				.sum();
 		customer.setTotalPurchases((customer.getTotalPurchases() == null ? 0 : customer.getTotalPurchases()) + pairs);
-
 		Customer saved = customerRepositoryPort.save(customer);
 		sale.setCustomerId(saved.getId());
 		sale.setCustomerName(saved.getName());
 	}
-
 	@Override
 	public List<Sale> getSalesByPeriod(LocalDate startDate, LocalDate endDate) {
 		LocalDateTime start = startDate.atStartOfDay();

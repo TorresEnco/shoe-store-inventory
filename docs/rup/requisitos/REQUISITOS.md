@@ -14,6 +14,8 @@ Registrar una venta desde el POS móvil seleccionando la variante y la cantidad.
 
 Hasta verificar el destino de Yape/Plin y definir la confirmación de recepción, el POS solo permite cobrar en efectivo. El QR de Yape/Plin queda identificado como muestra visual. [POS-02](../../../AUDIT_REMEDIATION.md#pos-02--high--in_progress--p5b--media)
 
+El historial diario usa el día comercial de America/Lima: incluye las 00:00 de ese día y excluye las 00:00 del siguiente, tanto para ADMIN como para CASHIER. CASHIER conserva su alcance por empleado. Un período de fechas incluye sus fechas inicial y final mediante un límite superior exclusivo al comienzo del día siguiente. Las fechas nuevas de venta se generan en Lima y se conservan al reintentar o anular. Los valores históricos se preservan sin conversión automática; su zona de origen debe confirmarse antes de plantear una migración.
+
 ### RF-02 Ajuste de existencias
 
 Recibir o ajustar stock por modelo, color y talla. Presentar los cambios y un resumen antes de confirmar. **Criterio:** los cambios confirmados quedan reflejados en el saldo de las variantes correspondientes al volver a consultar. [PLAN.md, ajuste de existencias](../../../PLAN.md)

@@ -19,6 +19,7 @@ public interface SaleRepositoryPort {
 
 	Optional<Sale> findByIdForUpdate(Long id);
 
+	// Date ranges include start and exclude end, in the Lima local calendar.
 	List<Sale> findByOwnerAndDateRange(Long ownerId, LocalDateTime start, LocalDateTime end);
 
 	List<Sale> findByDateRange(LocalDateTime start, LocalDateTime end);

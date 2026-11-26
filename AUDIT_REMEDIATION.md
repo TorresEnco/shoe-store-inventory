@@ -138,7 +138,10 @@ Valoración cualitativa **3/10**. El árbol local confirma `SEC-01`, `TX-01` y l
 - **Corrección y dependencias.** Elegir identidad de cliente explícita o teléfono normalizado con unicidad acordada. Derivar compras de ventas completadas o actualizar el contador en las dos transiciones. Depende de P2 y la política de duplicados históricos.
 - **Prueba y aceptación.** Homónimos con teléfonos distintos quedan separados. Dos compras concurrentes y una anulación arrojan el conteo neto correcto.
 
-### HIST-01 · MEDIUM · TODO · P7a · Baja
+### HIST-01 · MEDIUM · FIXED · P7a · Baja
+
+- **Resultado local del 26 de noviembre de 2026.** El historial calcula el día de Lima y ADMIN y CASHIER usan rangos con fin exclusivo. Las fechas nuevas de venta y variante usan Lima con precisión de microsegundos y la analítica comparte ese calendario. Se preservaron filtros por empleado y fechas en reintentos, anulaciones y registros existentes. Pasaron 27 pruebas dirigidas y otras dos de integración analítica con JVM Asia/Tokyo y PostgreSQL desechable. [Evidencia](docs/rup/pruebas/PRUEBAS.md#hist-01--día-comercial-y-límites-de-fecha)
+- **Pendiente para VERIFIED.** Confirmar la zona de origen del histórico de la base de trabajo. El esquema no la registra y el código anterior usaba la zona de la JVM. No se aplicó conversión ni migración; los valores existentes permanecen intactos.
 
 - **Evidencia, causa e impacto.** El día se determina con la zona de la JVM y `Between` incluye ambos límites. La medianoche puede solaparse y el día comercial desplazarse. [SaleService.java:84](backend/src/main/java/com/shoestore/inventory/sale/application/service/SaleService.java#L84) · [SpringDataSaleRepository.java:9](backend/src/main/java/com/shoestore/inventory/sale/infrastructure/adapters/out/persistence/repository/SpringDataSaleRepository.java#L9) · [SaleJpaEntity.java:64](backend/src/main/java/com/shoestore/inventory/sale/infrastructure/adapters/out/persistence/entity/SaleJpaEntity.java#L64)
 - **Corrección y dependencias.** Definir día comercial en Lima y consultar un intervalo semiabierto. Revisar la interpretación de timestamps existentes antes de una eventual migración.

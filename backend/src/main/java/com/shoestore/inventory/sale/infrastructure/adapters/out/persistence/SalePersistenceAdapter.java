@@ -77,7 +77,7 @@ public class SalePersistenceAdapter implements SaleRepositoryPort {
 
 	@Override
 	public List<Sale> findByDateRange(LocalDateTime start, LocalDateTime end) {
-		return saleRepository.findByCreatedAtBetween(start, end).stream()
+		return saleRepository.findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(start, end).stream()
 				.map(mapper::toDomain)
 				.toList();
 	}
