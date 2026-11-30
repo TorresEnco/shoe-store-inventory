@@ -10,6 +10,20 @@
 
 ## Evidencia y condiciones para operar
 
+### Arranque local en Windows
+
+Para la base de trabajo existente, completar `backend/config/application.properties`, excluido de Git, con URL JDBC, usuario y contraseña de PostgreSQL. La plantilla versionada es [application.properties.example](../../../backend/config/application.properties.example); en otra copia del repositorio, copiarla como `application.properties` en la misma carpeta. No guardar credenciales en `src/main/resources`, que se empaqueta con la aplicación. En archivos properties, una barra inversa literal se escribe como `\\`.
+
+Desde pgAdmin, seleccionar el servidor y abrir Properties → Connection para consultar Host name/address, Port y Username. El nombre de la base de la aplicación aparece bajo Databases; Maintenance database puede ser otra base. La URL tiene formato `jdbc:postgresql://HOST:PUERTO/BASE`. La contraseña es la del usuario de PostgreSQL, definida al instalarlo o crear ese rol; no es la contraseña de acceso al POS ni la contraseña maestra de pgAdmin.
+
+Con PostgreSQL activo y Java 25, abrir una terminal en `backend/` y ejecutar `.\mvnw.cmd spring-boot:run` en PowerShell o `./mvnw spring-boot:run` en Git Bash. El primer arranque puede descargar dependencias; usar `-o` solo cuando todas estén en caché. Spring carga automáticamente `config/application.properties` desde ese directorio. Las variables `SPRING_DATASOURCE_*`, si existen en el proceso, tienen prioridad sobre el archivo. No activar `demo` ni repetir migraciones para revisar la base de trabajo ya preparada.
+
+En otra terminal, desde `frontend/`, ejecutar `npm run dev` y abrir la URL que indique Vite (normalmente `http://localhost:5173`). Si faltan dependencias, ejecutar antes `npm ci`. Vite reenvía `/api` a `localhost:8080`. Iniciar sesión con una cuenta existente; ADMIN permite revisar analítica y administración. Detener ambos procesos con Ctrl+C. Para una base vacía, seguir primero la instalación del esquema y el aprovisionamiento descritos abajo.
+
+Si `./mvnw` falla con `execvpe(/bin/bash) failed`, abrir PowerShell y usar `.\mvnw.cmd spring-boot:run` desde `backend/`: el Bash de WSL puede estar disponible sin una distribución Linux funcional. En PowerShell, `npm.cmd run dev` desde `frontend/` permite invocar explícitamente el ejecutable Windows. Abrir la URL solo después de que Vite indique `ready`; arrancar el backend no inicia el frontend.
+
+Usar **http://localhost:5173** para la revisión local. La política CORS actual permite ese origen; las peticiones con `Origin: http://127.0.0.1:5173` reciben 403 aunque las peticiones sin Origin respondan. Las cuentas adicionales de revisión `local-admin` (ADMIN) y `local-cashier` (CASHIER), creadas por solicitud del responsable, se documentan con sus claves en `backend/config/LOCAL_ACCESS.md`, archivo privado excluido de Git. Son datos de la base local; no se recrean ni se cambian sus claves al reiniciar. La documentación versionada no contiene contraseñas.
+
 ### Instalación y actualización del esquema
 
 - **Base vacía.** Ejecutar con `psql -X -v ON_ERROR_STOP=1` los archivos [000](../../../backend/db/migrations/000-initial-schema.sql), [001](../../../backend/db/migrations/001-sale-idempotency.sql) y [002](../../../backend/db/migrations/002-sale-and-stock-integrity.sql), en ese orden, antes de arrancar Spring.
