@@ -85,7 +85,7 @@ function SizeChip({ entry, isSelected, cartQty, onSelect }: SizeChipProps) {
 function ShoeThumbnail({ shoe }: { shoe: Shoe }) {
   return (
     <div
-      className="relative flex h-[88px] w-[88px] flex-shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-inner"
+      className="relative flex h-[88px] w-[88px] flex-shrink-0 self-center items-center justify-center overflow-hidden rounded-xl shadow-inner"
       style={{ backgroundColor: shoe.swatchHex }}
       aria-hidden="true"
     >
@@ -125,7 +125,7 @@ export default function ShoeCard({ shoe, selectedVariantId, onSizeSelect, cartQt
           <div className="min-w-0">
             <h3 className="truncate text-sm font-bold leading-snug text-stone-800">{shoe.name}</h3>
             <p className="text-[11px] font-medium text-stone-400">
-              {shoe.brand} · <span className="text-stone-500">{active.color}</span>
+              {shoe.brand}
             </p>
           </div>
           <span className="flex-shrink-0 rounded-lg bg-amber-50 px-2 py-1 text-xs font-bold text-amber-accent">

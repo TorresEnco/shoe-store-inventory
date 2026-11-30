@@ -36,6 +36,12 @@ Confirma para RNF-02 que dos ventas concurrentes del último par no pueden compl
 
 ## Registro de resultados
 
+### Presentación de tarjetas de Venta Rápida
+
+- El 30 de noviembre de 2026, en `fix/pos-card-layout`, se quitó la repetición del color junto a la marca y se centró verticalmente la miniatura en `ShoeCard.tsx`. Se conserva el selector de color y la identidad de variante. La rama parte del mismo código de la corrección de fechas; los cambios locales de configuración y documentación se conservaron sin commit.
+- Pasaron `npm.cmd run build` (incluye TypeScript), `npm.cmd run lint` y `git diff --check`. Edge headless con React, Spring y la base local comprobó las cuatro tarjetas a 320, 390, 768 y 1280 px: color sin repetición, centros verticales coincidentes y ausencia de desbordamiento horizontal. Se inspeccionaron las capturas de los cuatro tamaños. La apertura del panel de cantidad por talla y el cierre con Escape pasaron sin registrar ventas ni modificar stock.
+- El catálogo local solo tiene un color por producto, por lo que no se ejecutó el cambio entre varios colores. No se probó en teléfono físico. El motor de contexto de Impeccable no estaba instalado; se usaron la guía disponible y el diseño existente, sin añadir dependencias. El script de inspección fue temporal.
+
 ### Configuración local de arranque
 
 - El 30 de noviembre de 2026, en `chore/local-startup-config` (basada en la corrección de fechas), se añadió una plantilla de conexión y se preparó `backend/config/application.properties` con marcadores, sin credenciales reales. `git check-ignore -v backend/config/application.properties` confirmó la exclusión; la plantilla `.example` no está ignorada. `git diff --check` pasó. Se observó el servicio `postgresql-x64-18` en estado Running.
