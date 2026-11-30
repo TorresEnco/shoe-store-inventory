@@ -12,6 +12,8 @@ import { processSale, SaleRejectedError, ApiTransportError } from '../services/a
 import CheckoutYapeSection from './CheckoutYapeSection';
 import CheckoutItemList from './CheckoutItemList';
 import CheckoutTotals from './CheckoutTotals';
+import CheckoutCustomer, { type CustomerSelection } from './CheckoutCustomer';
+import CheckoutHeader from './CheckoutHeader';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -28,7 +30,7 @@ export default function CheckoutModal({
   onRemoveItem,
   onConfirmSale,
 }: CheckoutModalProps) {
-  const [customerName, setCustomerName] = useState('');
+  const [customer, setCustomer] = useState<CustomerSelection>({ mode: 'general', customerName: '', customerPhone: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasPendingSale, setHasPendingSale] = useState(false);
@@ -40,10 +42,14 @@ export default function CheckoutModal({
   const totalPairs = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
-  const handleFinishSale = async () => {
-    if (submitting.current || cart.length === 0) return;
+  const customerReady = customer.mode === 'general' || (customer.mode === 'existing' ? Boolean(customer.customerId) : Boolean(customer.customerName.trim()));
 
-    const finalCustomerName = customerName.trim() || 'Público General';
+  const handleFinishSale = async () => {
+    if (submitting.current || cart.length === 0 || !customerReady) return;
+
+    const customerFields = customer.mode === 'existing' ? { customerId: customer.customerId }
+      : customer.mode === 'new' ? { customerName: customer.customerName.trim(), customerPhone: customer.customerPhone.trim() }
+      : { customerName: 'Público General' };
 
     try {
       pendingKey.current ??= crypto.randomUUID();
@@ -52,7 +58,7 @@ export default function CheckoutModal({
       setIsSubmitting(true);
       setErrorMessage(null);
       await processSale({
-        customerName: finalCustomerName,
+        ...customerFields,
         paymentType: 'CASH',
         items: cart.map((item) => ({
           variantId: item.variantId,
@@ -62,6 +68,7 @@ export default function CheckoutModal({
       }, pendingKey.current);
       pendingKey.current = null;
       setHasPendingSale(false);
+      setCustomer({ mode: 'general', customerName: '', customerPhone: '' });
       onConfirmSale();
     } catch (cause) {
       if (cause instanceof SaleRejectedError) {
@@ -89,32 +96,7 @@ export default function CheckoutModal({
     <SheetDialog label="Cobro y pago" onClose={onClose} locked={hasPendingSale}>
       <div className="max-w-md mx-auto w-full h-[92vh] bg-cream rounded-t-3xl flex flex-col overflow-hidden shadow-2xl">
         {/* TOP: Fixed header */}
-        <header className="flex-shrink-0 bg-cream/95 px-5 py-3.5 flex items-center justify-between border-b border-stone-200">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={hasPendingSale}
-              className="p-1 rounded-full text-stone-600 hover:bg-stone-200 active:scale-95"
-              aria-label="Volver"
-            >
-              ←
-            </button>
-            <div>
-              <h2 className="text-base font-bold text-stone-900 leading-tight">Cobro y Pago</h2>
-              <p className="text-[11px] font-semibold text-stone-500">Comercial Torres</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={hasPendingSale}
-            className="h-8 w-8 rounded-full bg-stone-200 flex items-center justify-center text-stone-700 hover:bg-stone-300 active:scale-95"
-            aria-label="Cerrar modal"
-          >
-            ✕
-          </button>
-        </header>
+        <CheckoutHeader locked={hasPendingSale} onClose={onClose} />
 
         {/* MIDDLE: Scrollable body area */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
@@ -142,20 +124,7 @@ export default function CheckoutModal({
             <CheckoutYapeSection />
           </section>
 
-          {/* Customer info */}
-          <div>
-            <label htmlFor="customer-name" className="text-xs font-bold text-stone-700 block mb-1">
-              Nombre del Cliente (opcional)
-            </label>
-            <input
-              id="customer-name"
-              type="text"
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Ej. Carlos Mendoza (por defecto: Público General)"
-              className="w-full rounded-xl border border-stone-200 bg-white py-2.5 px-3 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-leather"
-            />
-          </div>
+          <CheckoutCustomer value={customer} onChange={setCustomer} />
           </fieldset>
         </div>
 
@@ -169,7 +138,7 @@ export default function CheckoutModal({
           )}
           <button
             type="button"
-            disabled={cart.length === 0 || isSubmitting}
+            disabled={cart.length === 0 || isSubmitting || !customerReady}
             onClick={handleFinishSale}
             className="w-full py-3.5 rounded-2xl bg-leather-dark text-white font-bold text-sm shadow-lg transition-all active:scale-98 hover:brightness-110 flex items-center justify-center gap-2 disabled:opacity-50"
           >

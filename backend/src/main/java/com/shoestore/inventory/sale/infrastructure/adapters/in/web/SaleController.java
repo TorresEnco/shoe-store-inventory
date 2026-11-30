@@ -13,6 +13,9 @@ import com.shoestore.inventory.user.infrastructure.adapters.in.web.dto.LoginResp
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -56,12 +59,24 @@ public class SaleController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(SaleResponse.from(created));
 	}
 
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	ProblemDetail invalidRequest(MethodArgumentNotValidException exception) {
+		String detail = exception.getBindingResult().getFieldErrors().stream()
+				.filter(error -> error.getField().startsWith("customer"))
+				.map(error -> error.getField().equals("customerId") ? "El identificador de cliente debe ser positivo."
+						: "El nombre y el teléfono admiten hasta 255 caracteres.")
+				.findFirst().orElse("Revisa las variantes, cantidades y precios de la venta.");
+		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+	}
+
 	private static String fingerprint(ProcessSaleRequest request) {
 		var items = request.items().stream()
 				.map(item -> List.of(item.variantId(), item.quantity(), item.unitPrice().stripTrailingZeros().toString()))
 				.toList();
-		var fields = List.of(Objects.toString(request.customerName(), ""),
-				Objects.toString(request.customerPhone(), ""), request.paymentType().name(), items);
+		var fields = new ArrayList<Object>(List.of(Objects.toString(request.customerName(), ""),
+				Objects.toString(request.customerPhone(), ""), request.paymentType().name(), items));
+		// Preserve fingerprints of pending checkouts from clients without customerId.
+		if (request.customerId() != null) fields.add(List.of("customerId", request.customerId()));
 		try {
 			byte[] hash = MessageDigest.getInstance("SHA-256").digest(JSON.writeValueAsBytes(fields));
 			return HexFormat.of().formatHex(hash);
@@ -94,6 +109,7 @@ public class SaleController {
 	private Sale toDomain(ProcessSaleRequest request, Long actorId) {
 		Sale sale = new Sale();
 		sale.setUserId(actorId);
+		sale.setCustomerId(request.customerId());
 		sale.setCustomerName(request.customerName());
 		sale.setCustomerPhone(request.customerPhone());
 		sale.setPaymentType(request.paymentType());

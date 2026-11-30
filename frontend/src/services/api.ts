@@ -35,9 +35,18 @@ export interface ProcessSaleItem {
 }
 
 export interface ProcessSalePayload {
+  customerId?: number;
   customerName?: string;
+  customerPhone?: string;
   paymentType: PaymentType;
   items: ProcessSaleItem[];
+}
+
+export interface ApiCustomer {
+  id: number;
+  name: string;
+  phone: string | null;
+  totalPurchases: number;
 }
 
 export interface ApiSaleItem {
@@ -143,7 +152,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error('Revisa los datos del catálogo antes de guardar.');
   }
   if (path === '/sales' && response.status === 400) {
-    throw new SaleRejectedError('Revisa los datos del cobro antes de volver a intentarlo.');
+    const problem: unknown = await response.json().catch(() => null);
+    const detail = problem && typeof problem === 'object' && 'detail' in problem && typeof problem.detail === 'string'
+      ? problem.detail : 'Revisa los datos del cobro antes de volver a intentarlo.';
+    throw new SaleRejectedError(detail);
   }
   if (response.status === 409) {
     const problem: unknown = await response.json().catch(() => null);
@@ -175,6 +187,17 @@ export async function getProducts(): Promise<ApiProduct[]> {
     throw new ApiTransportError('response', 'El catálogo recibido tiene un formato inválido. Vuelve a cargarlo.');
   }
   return products;
+}
+
+export async function searchCustomers(query: string): Promise<ApiCustomer[]> {
+  const customers = await request<ApiCustomer[]>(`/customers/search?q=${encodeURIComponent(query.trim())}`);
+  if (!Array.isArray(customers) || customers.some(customer => !customer
+    || !Number.isSafeInteger(customer.id) || customer.id <= 0 || typeof customer.name !== 'string'
+    || (customer.phone !== null && typeof customer.phone !== 'string')
+    || !Number.isSafeInteger(customer.totalPurchases) || customer.totalPurchases < 0)) {
+    throw new ApiTransportError('response', 'La lista de clientes recibida no es válida. Vuelve a buscar.');
+  }
+  return customers;
 }
 
 export function updateStock(variantId: number, delta: number): Promise<ApiVariant> {

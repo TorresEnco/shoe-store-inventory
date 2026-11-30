@@ -23,14 +23,14 @@ public class CustomerPersistenceAdapter implements CustomerRepositoryPort {
 	@Override
 	public List<Customer> findByNameOrPhone(String query) {
 		return customerRepository
-				.findByNameContainingIgnoreCaseOrPhoneContainingIgnoreCase(query, query).stream()
+				.findWithMetrics(query).stream()
 				.map(mapper::toDomain)
 				.toList();
 	}
 
 	@Override
 	public Optional<Customer> findById(Long id) {
-		return customerRepository.findById(id).map(mapper::toDomain);
+		return customerRepository.findByIdWithMetrics(id).map(mapper::toDomain);
 	}
 
 	@Override
@@ -40,7 +40,7 @@ public class CustomerPersistenceAdapter implements CustomerRepositoryPort {
 
 	@Override
 	public List<Customer> findAllWithMetrics() {
-		return customerRepository.findAllByOrderByNameAsc().stream()
+		return customerRepository.findWithMetrics("").stream()
 				.map(mapper::toDomain)
 				.toList();
 	}

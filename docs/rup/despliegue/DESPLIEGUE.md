@@ -50,6 +50,10 @@ La validación operativa deberá cubrir dominios y HTTPS según el entorno, conf
 - Antes de publicar con una base existente, confirmar que otro administrador real puede iniciar sesión y desactivar las cuentas de demostración identificadas mediante un procedimiento autorizado que preserve su historial. La cuenta de nombre `admin` tiene protección de desactivación en la API. Coordinar también la rotación de la credencial de PostgreSQL y la actualización de sus consumidores. [Auditoría SEC-02](../../../AUDIT_REMEDIATION.md)
 
 
+### Actualización del flujo de clientes
+
+La corrección DATA-01 no requiere migraciones ni cambios de credenciales. Actualizar API y frontend para habilitar la selección explícita por `customerId`. Las ventas pendientes de clientes anteriores sin ese campo conservan su huella de idempotencia. La columna `customers.total_purchases` permanece intacta; las lecturas de la API calculan pares desde ventas completadas. No conciliarla ni fusionar clientes para instalar esta versión. Si se necesita corregir asociaciones históricas, preparar una conciliación independiente con respaldo y autorización. [Diseño D-09](../analisis-diseno/DISENO.md#d-09-identidad-explícita-de-cliente-y-pares-netos)
+
 ### Calendario comercial y fechas históricas
 
 La aplicación fija America/Lima para el historial diario, las fechas nuevas de venta y variante y las ventanas de analítica. No depende de la zona predeterminada de la JVM para esas operaciones. Mantiene timestamp sin zona y el formato de fecha/hora local del contrato HTTP; no convierte datos existentes ni requiere una migración de esquema.

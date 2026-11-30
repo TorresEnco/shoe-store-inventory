@@ -109,33 +109,31 @@ public class SaleService implements ProcessSaleUseCase, CancelSaleUseCase, GetSa
 	}
 
 	private void attachCustomer(Sale sale) {
+		if (sale.getCustomerId() != null) {
+			if (sale.getCustomerId() <= 0) {
+				throw new InvalidSaleException("El identificador de cliente debe ser positivo.");
+			}
+			Customer customer = customerRepositoryPort.findById(sale.getCustomerId())
+					.orElseThrow(() -> new InvalidSaleException("El cliente seleccionado ya no existe. Búscalo de nuevo."));
+			sale.setCustomerName(customer.getName());
+			sale.setCustomerPhone(customer.getPhone());
+			return;
+		}
 		String rawName = sale.getCustomerName();
 		String rawPhone = sale.getCustomerPhone();
-		boolean typedPhone = rawName != null && rawName.trim().matches("\\d{6,}");
 		boolean hasName = rawName != null && !rawName.isBlank()
-				&& !"Público General".equalsIgnoreCase(rawName.trim()) && !typedPhone;
+				&& !"Público General".equalsIgnoreCase(rawName.trim());
 		boolean hasPhone = rawPhone != null && !rawPhone.isBlank();
+		if ((rawName != null && rawName.trim().length() > 255)
+				|| (rawPhone != null && rawPhone.trim().length() > 255)) {
+			throw new InvalidSaleException("El nombre y el teléfono admiten hasta 255 caracteres.");
+		}
 		if (!hasName && !hasPhone) {
 			return;
 		}
-		String phone = hasPhone ? rawPhone.trim() : (typedPhone ? rawName.trim() : null);
-		String name = hasName ? rawName.trim() : "Cliente";
-		String query = phone != null ? phone : name;
-		Customer customer = customerRepositoryPort.findByNameOrPhone(query).stream()
-				.filter(candidate -> (candidate.getPhone() != null && candidate.getPhone().equals(query))
-						|| (candidate.getName() != null && candidate.getName().equalsIgnoreCase(query)))
-				.findFirst()
-				.orElseGet(() -> {
-					Customer created = new Customer();
-					created.setName(name);
-					created.setPhone(phone);
-					created.setTotalPurchases(0);
-					return created;
-				});
-		int pairs = sale.getItems().stream()
-				.mapToInt(item -> item.getQuantity() == null ? 0 : item.getQuantity())
-				.sum();
-		customer.setTotalPurchases((customer.getTotalPurchases() == null ? 0 : customer.getTotalPurchases()) + pairs);
+		Customer customer = new Customer();
+		customer.setName(hasName ? rawName.trim() : "Cliente");
+		customer.setPhone(hasPhone ? rawPhone.trim() : null);
 		Customer saved = customerRepositoryPort.save(customer);
 		sale.setCustomerId(saved.getId());
 		sale.setCustomerName(saved.getName());

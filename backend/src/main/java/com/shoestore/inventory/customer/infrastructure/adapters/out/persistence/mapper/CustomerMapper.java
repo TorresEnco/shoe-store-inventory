@@ -2,10 +2,15 @@ package com.shoestore.inventory.customer.infrastructure.adapters.out.persistence
 
 import com.shoestore.inventory.customer.domain.model.Customer;
 import com.shoestore.inventory.customer.infrastructure.adapters.out.persistence.entity.CustomerJpaEntity;
+import com.shoestore.inventory.customer.infrastructure.adapters.out.persistence.repository.SpringDataCustomerRepository.CustomerMetrics;
 import org.springframework.stereotype.Component;
 
 @Component
 public class CustomerMapper {
+	public Customer toDomain(CustomerMetrics metrics) {
+		return new Customer(metrics.getId(), metrics.getName(), metrics.getPhone(),
+				Math.toIntExact(metrics.getTotalPurchases()), metrics.getCreatedAt());
+	}
 
 	public Customer toDomain(CustomerJpaEntity entity) {
 		if (entity == null) {

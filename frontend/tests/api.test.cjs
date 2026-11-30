@@ -82,6 +82,42 @@ const reportFixture = () => ({
   liquidationSuggestions: ['Modelo · talla 40: 7 pares sin ventas en 45 días'],
 });
 
+test('customer search encodes the query and validates identity and net pairs', async () => {
+  const fixture = [{ id: 12, name: 'Cliente de prueba', phone: null, totalPurchases: 3 }];
+  const api = client(async url => {
+    assert.equal(url, '/api/customers/search?q=Ana%20%26%20Luis');
+    return Response.json(fixture);
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(await api.searchCustomers(' Ana & Luis '))), fixture);
+  for (const invalid of [{}, [{ ...fixture[0], id: -1 }], [{ ...fixture[0], totalPurchases: -1 }],
+    [{ ...fixture[0], phone: 123 }]]) {
+    const malformed = client(async () => Response.json(invalid));
+    await assert.rejects(malformed.searchCustomers('Cliente'), error => error.kind === 'response');
+  }
+});
+
+test('sale payload keeps the explicit customer identity on retry', async () => {
+  const sent = [];
+  const api = client(async (url, options) => {
+    if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'fixture' });
+    sent.push({ key: options.headers.get('Idempotency-Key'), body: JSON.parse(options.body) });
+    return Response.json({ id: 1 }, { status: 201 });
+  });
+  const payload = { customerId: 12, paymentType: 'CASH', items: [{ variantId: 3, quantity: 1, unitPrice: 10 }] };
+  await api.processSale(payload, 'same-key');
+  await api.processSale(payload, 'same-key');
+  assert.deepEqual(sent, [{ key: 'same-key', body: payload }, { key: 'same-key', body: payload }]);
+});
+
+test('a missing selected customer reports a confirmed and actionable sale rejection', async () => {
+  const message = 'El cliente seleccionado ya no existe. Búscalo de nuevo.';
+  const api = client(async url => url.endsWith('/csrf')
+    ? Response.json({ headerName: 'X-CSRF-TOKEN', token: 'fixture' })
+    : Response.json({ detail: message }, { status: 400 }));
+  await assert.rejects(api.processSale({ customerId: 99, paymentType: 'CASH', items: [] }, 'fixture-key'),
+    error => error instanceof api.SaleRejectedError && error.message === message);
+});
+
 test('analytics reads real reports and supports a period without sales', async () => {
   const fixture = reportFixture();
   const api = client(async url => {

@@ -82,6 +82,7 @@ class SessionSecurityTests {
 
     @BeforeEach
     void setup() {
+        reset(users, products, sales, customers);
         mvc = MockMvcBuilders.webAppContextSetup(context)
                 .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build();
         password = UUID.randomUUID().toString();
@@ -271,6 +272,54 @@ class SessionSecurityTests {
                 .header("Idempotency-Key", saleKey)
                 .contentType("application/json").content(payload))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.status").value(409));
+    }
+
+    @Test void selectedCustomerUsesCanonicalIdentityAndHasADistinctRetryFingerprint() throws Exception {
+        var session = login();
+        var variant = new ProductVariant();
+        variant.setProductId(1L);
+        when(products.findVariantById(3L)).thenReturn(Optional.of(variant));
+        when(products.findById(1L)).thenReturn(Optional.of(new com.shoestore.inventory.product.domain.model.Product()));
+        when(customers.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(sales.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(sales.claimRequest(anyLong(), any(), anyString())).thenReturn(Optional.empty());
+        for (long id : new long[]{12, 13}) {
+            when(customers.findById(id)).thenReturn(Optional.of(
+                    new com.shoestore.inventory.customer.domain.model.Customer(id, "Elegido " + id, "5550100", 0, null)));
+        }
+        String legacy = """
+                {"customerName":"Cliente","paymentType":"CASH",
+                 "items":[{"variantId":3,"quantity":1,"unitPrice":12.50}]}
+                """;
+        for (String payload : new String[]{legacy, legacy.replace("{\"customerName\"", "{\"customerId\":12,\"customerName\""),
+                legacy.replace("{\"customerName\"", "{\"customerId\":13,\"customerName\"")}) {
+            var result = mvc.perform(post("/api/sales").session(session).header("X-CSRF-TOKEN", csrf(session))
+                    .header("Idempotency-Key", UUID.randomUUID().toString())
+                    .contentType("application/json").content(payload)).andExpect(status().isCreated());
+            if (payload.contains("\"customerId\":12")) result.andExpect(jsonPath("$.customerName").value("Elegido 12"));
+        }
+        var hashes = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(sales, times(3)).claimRequest(eq(7L), any(), hashes.capture());
+        var legacyFields = java.util.List.of("Cliente", "", "CASH", java.util.List.of(java.util.List.of(3L, 1, "12.5")));
+        var expectedHash = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(new JsonMapper().writeValueAsBytes(legacyFields)));
+        assertEquals(expectedHash, hashes.getAllValues().get(0));
+        assertEquals(3, hashes.getAllValues().stream().distinct().count());
+        verify(customers, times(1)).save(any());
+    }
+
+    @Test void invalidCustomerFieldsAreRejectedAtTheApiBoundary() throws Exception {
+        var session = login();
+        for (String field : new String[]{"\"customerId\":0", "\"customerId\":-1",
+                "\"customerName\":\"" + "a".repeat(256) + "\"", "\"customerPhone\":\"" + "1".repeat(256) + "\""}) {
+            String payload = "{" + field + ",\"paymentType\":\"CASH\",\"items\":[{\"variantId\":3,\"quantity\":1,\"unitPrice\":10}]}";
+            mvc.perform(post("/api/sales").session(session).header("X-CSRF-TOKEN", csrf(session))
+                    .header("Idempotency-Key", UUID.randomUUID().toString())
+                    .contentType("application/json").content(payload)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(field.startsWith("\"customerId\"")
+                            ? "El identificador de cliente debe ser positivo." : "El nombre y el teléfono admiten hasta 255 caracteres."));
+        }
+        verifyNoInteractions(products, customers, sales);
     }
 
     @Test void adminCanManageUsersAndReadUnrestrictedHistory() throws Exception {
