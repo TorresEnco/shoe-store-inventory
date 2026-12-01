@@ -2,11 +2,11 @@
 
 ## Evidencia disponible
 
-La [línea base de la auditoría](../../../AUDIT_REMEDIATION.md#línea-base-del-18-de-noviembre-de-2026) registra que Maven compiló código de aplicación y prueba, que el build y la comprobación de tipos del frontend pasaron y que ESLint reportó seis errores. Es evidencia histórica de compilación y análisis estático. En esa línea base solo se identificó `contextLoads`, sin ejecutar por cargar la configuración principal. Las correcciones posteriores añadieron pruebas unitarias, web y PostgreSQL; el contexto ya está aislado y se ejecutó el 1 de diciembre de 2026. El frontend conserva build y lint y pruebas HTTP ejecutables con Node, sin un script general de pruebas en package.json. Los resultados y sus límites se mantienen en el registro siguiente. [InventoryApplicationTests](../../../backend/src/test/java/com/shoestore/inventory/InventoryApplicationTests.java#L6) · [package.json](../../../frontend/package.json#L6)
+La [línea base de la auditoría](../../AUDIT_REMEDIATION.md#línea-base-del-18-de-noviembre-de-2026-histórica) registra que Maven compiló código de aplicación y prueba, que el build y la comprobación de tipos del frontend pasaron y que ESLint reportó seis errores. Es evidencia histórica de compilación y análisis estático. En esa línea base solo se identificó `contextLoads`, sin ejecutar por cargar la configuración principal. Las correcciones posteriores añadieron pruebas unitarias, web y PostgreSQL; el contexto ya está aislado y se ejecutó el 1 de diciembre de 2026. El frontend conserva build y lint y pruebas HTTP ejecutables con Node, sin un script general de pruebas en package.json. Los resultados y sus límites se mantienen en el registro siguiente. [InventoryApplicationTests](../../../backend/src/test/java/com/shoestore/inventory/InventoryApplicationTests.java#L6) · [package.json](../../../frontend/package.json#L6)
 
 ## Casos de verificación propuestos
 
-Los casos siguientes describen la aceptación prevista. Su cobertura completa está pendiente y las verificaciones parciales ejecutadas figuran en el registro de resultados. Los datos de prueba deben ser ficticios y PostgreSQL debe estar aislado. Para cada corrección, los casos específicos y sus criterios adicionales se mantienen en [AUDIT_REMEDIATION.md](../../../AUDIT_REMEDIATION.md).
+Los casos siguientes describen la aceptación prevista. Su cobertura completa está pendiente y las verificaciones parciales ejecutadas figuran en el registro de resultados. Los datos de prueba deben ser ficticios y PostgreSQL debe estar aislado. Para cada corrección, los casos específicos y sus criterios adicionales se mantienen en [AUDIT_REMEDIATION.md](../../AUDIT_REMEDIATION.md).
 
 ### PV-01 Venta y pago
 
@@ -35,6 +35,12 @@ Confirma para RNF-01 que selección, cobro, errores y regreso al carrito funcion
 Confirma para RNF-02 que dos ventas concurrentes del último par no pueden completarse ambas, que un fallo tardío revierte la operación, que una anulación restituye una sola vez y que un reintento conserva el mismo registro. Releer stock y venta desde otra transacción y comprobar la igualdad entre total y suma de subtotales.
 
 ## Registro de resultados
+
+### Organización documental
+
+- El 1 de diciembre de 2026, en `docs/centralize-project-docs`, creada desde `21bb398`, se centralizaron plan, auditoría, guía de skills, documentación RUP y guía frontend en `doc/`. Se conservaron las reglas `AGENTS.md` en sus ámbitos y se actualizaron sus enlaces. El [índice documental](../../README.md) permite acceder a las fuentes sin duplicarlas.
+- Verificación de esta entrega: resolución de enlaces locales y anclas Markdown, búsqueda de referencias a ubicaciones anteriores, contraste de comandos frontend con `package.json` y Vite, y revisión de diferencias y estado de Git. Resultado: 15 archivos Markdown y 443 enlaces locales, incluidas anclas, sin enlaces rotos; sin referencias a las ubicaciones documentales antiguas, errores de codificación ni espacios finales. `git diff --check` pasó. Se comprobó que requisitos, diseño, implementación y despliegue conservan su contenido salvo destinos de enlaces. Las comprobaciones documentales no sustituyen las pruebas funcionales históricas de las secciones siguientes.
+- No se ejecutaron Maven, build, lint ni pruebas de navegador: el cambio solo afecta documentación e instrucciones, sin cambios de código, configuración ejecutable, dependencias, migraciones o datos. No se revalidaron sitios externos ni versiones de skills candidatas; su evaluación se conserva como histórica.
 
 ### QA-01 · Recorrido integrado de caja
 
@@ -129,7 +135,7 @@ Anotar por cambio el caso ejecutado, comando o procedimiento, entorno, resultado
 ### SEC-01 · PV-04 y venta autenticada
 
 - Maven 3.10.0, Java 25, Spring Boot 4.1.1 y Spring Security 7.1.1. Con Maven offline y la selección `-Dtest=SessionSecurityTests test` pasaron cinco pruebas, sin errores, fallos ni omisiones. MockMvc carga la cadena real, el caso de login BCrypt y los servicios de productos y ventas. Los repositorios son dobles en memoria. Se comprobó login, rotación, recarga del perfil, invalidación, desactivación, CSRF, 401/403, denegación por defecto, permisos administrativos y de caja, consulta por propietario y registro de venta con cliente, precio negociado e identidad derivada del servidor. [Suite](../../../backend/src/test/java/com/shoestore/inventory/SessionSecurityTests.java)
-- React 19.3.1 y TypeScript 6.0.3. `npm run build` pasó. `npm run lint` devolvió seis errores correspondientes a los patrones ya registrados en la línea base. El de carga de catálogo aparece ahora en AuthenticatedPos. [Línea base](../../../AUDIT_REMEDIATION.md)
+- React 19.3.1 y TypeScript 6.0.3. `npm run build` pasó. `npm run lint` devolvió seis errores correspondientes a los patrones ya registrados en la línea base. El de carga de catálogo aparece ahora en AuthenticatedPos. [Línea base](../../AUDIT_REMEDIATION.md)
 - Edge headless, viewport de 390 × 844, bundle de producción y API sintética en loopback. Pasaron login incorrecto y correcto, recuperación tras recarga, historial de caja sin anulación y cierre de sesión. La página del POS comprobada cabía en el ancho del viewport.
 - El 21 de noviembre de 2026 pasó el recorrido integrado desde Edge headless (390 × 844) con el bundle del frontend, un proxy HTTPS en loopback, Spring con perfil `prod` y un clúster PostgreSQL 18.1 desechable. Se reutilizó el bundle de producción y se arrancó Spring con las clases y dependencias locales. El lanzador Maven offline tenía dependencias propias ausentes de la caché.
 - Dos cajeros y un administrador usaron cuentas ficticias. La venta desde la interfaz devolvió `201` y PostgreSQL confirmó una línea de S/ 49,90 atribuida al primer cajero y stock de 8 a 7. El segundo cajero recibió historial vacío, `404` al consultar esa venta y `403` en administración. El administrador pudo consultar la venta y la lista de empleados.

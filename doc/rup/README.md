@@ -10,11 +10,11 @@ Por indicación académica se omite **Modelado del Negocio (Business Modeling)**
 
 | Disciplina | Artefacto de esta adaptación | Evidencia reutilizada |
 | --- | --- | --- |
-| Requisitos | [Especificación y criterios observables](requisitos/REQUISITOS.md) | [PLAN.md](../../PLAN.md) aporta el alcance, las reglas de venta y el contrato de datos. La especificación les asigna identificadores y señala decisiones pendientes. |
+| Requisitos | [Especificación y criterios observables](requisitos/REQUISITOS.md) | [PLAN.md](../PLAN.md) aporta el alcance, las reglas de venta y el contrato de datos. La especificación les asigna identificadores y señala decisiones pendientes. |
 | Análisis y diseño | [Arquitectura, flujo de venta y decisiones de diseño](analisis-diseno/DISENO.md) | [README.md](../../README.md) aporta la descripción técnica. El contrato de datos del plan y el código permiten contrastar el diseño con la estructura real. |
-| Implementación | [Mapa del código y matriz de trazabilidad](implementacion/IMPLEMENTACION.md) | El repositorio es la evidencia principal. [AUDIT_REMEDIATION.md](../../AUDIT_REMEDIATION.md) es la fuente para correcciones y su estado. |
+| Implementación | [Mapa del código y matriz de trazabilidad](implementacion/IMPLEMENTACION.md) | El repositorio es la evidencia principal. [AUDIT_REMEDIATION.md](../AUDIT_REMEDIATION.md) es la fuente para correcciones y su estado. |
 | Pruebas | [Verificación y casos pendientes](pruebas/PRUEBAS.md) | La auditoría conserva la línea base ejecutada. Se usa la prueba Java existente y los scripts del proyecto como evidencia de cobertura y herramientas. |
-| Despliegue | [Configuración observada y condiciones para operar](despliegue/DESPLIEGUE.md) | [HELP.md](../../backend/HELP.md) y el [README de frontend](../../frontend/README.md) contienen referencias de herramientas. Los archivos de configuración describen el desarrollo local. El destino de despliegue está pendiente. |
+| Despliegue | [Configuración observada y condiciones para operar](despliegue/DESPLIEGUE.md) | La [guía de frontend](../desarrollo/FRONTEND.md) y los archivos de configuración describen el desarrollo local. El destino de despliegue está pendiente. |
 
 Los [AGENTS.md](../../AGENTS.md) establecen reglas de trabajo, seguridad, arquitectura y verificación. El plan conserva el alcance funcional y sus avances de prototipo. El backlog conserva evidencia técnica, riesgos, estados y criterios por hallazgo. Los artefactos académicos añaden el contexto que falta y enlazan a esas fuentes.
 

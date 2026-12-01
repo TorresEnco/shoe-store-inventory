@@ -1,5 +1,7 @@
 # 📋 MASTER PROJECT PLAN: COMERCIAL TORRES
 
+> Plan histórico de alcance y prototipo. Las casillas siguientes conservan los hitos originales y no representan el estado operativo actual. Consulta el [backlog técnico](AUDIT_REMEDIATION.md), los [requisitos vigentes](rup/requisitos/REQUISITOS.md) y la [evidencia de pruebas](rup/pruebas/PRUEBAS.md). Para navegar por toda la documentación, usa el [índice](README.md).
+
 ## 1. Business & Domain Overview
 - **Store Name:** "Comercial Torres" (Peruvian retail shoe store).
 - **Core Operations:**

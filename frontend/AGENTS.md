@@ -11,4 +11,4 @@ Las pantallas están en `src/views/`, los componentes en `src/components/` y los
 
 ## Trazabilidad del frontend
 
-- Cuando cambien el flujo de caja, el comportamiento visible o su integración HTTP, actualiza el [requisito relacionado](../docs/rup/requisitos/REQUISITOS.md) y el punto de implementación en la [matriz](../docs/rup/implementacion/IMPLEMENTACION.md#matriz-de-trazabilidad). Distingue simulación de integración real y registra en [Pruebas](../docs/rup/pruebas/PRUEBAS.md) la evidencia observada de interfaz o integración.
+- Cuando cambien el flujo de caja, el comportamiento visible o su integración HTTP, actualiza el [requisito relacionado](../doc/rup/requisitos/REQUISITOS.md) y el punto de implementación en la [matriz](../doc/rup/implementacion/IMPLEMENTACION.md#matriz-de-trazabilidad). Distingue simulación de integración real y registra en [Pruebas](../doc/rup/pruebas/PRUEBAS.md) la evidencia observada de interfaz o integración.

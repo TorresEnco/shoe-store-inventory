@@ -1,6 +1,6 @@
 # Implementación y trazabilidad
 
-El código es la fuente del comportamiento implementado. El [README raíz](../../../README.md) resume la tecnología y los [AGENTS.md](../../../AGENTS.md) fijan las reglas de mantenimiento. El [backlog](../../../AUDIT_REMEDIATION.md) conserva los estados de las correcciones. Los estados de integración siguientes proceden de inspección del código.
+El código es la fuente del comportamiento implementado. El [README raíz](../../../README.md) resume la tecnología y los [AGENTS.md](../../../AGENTS.md) fijan las reglas de mantenimiento. El [backlog](../../AUDIT_REMEDIATION.md) conserva los estados de las correcciones. Los estados de integración siguientes proceden de inspección del código.
 
 ## Integración observada
 
@@ -48,7 +48,7 @@ El código es la fuente del comportamiento implementado. El [README raíz](../..
 
 **RF-05 / D-03 / PV-04.** El límite de login se comprueba en el adaptador HTTP y React muestra un aviso en español para `429`. [AuthController](../../../backend/src/main/java/com/shoestore/inventory/user/infrastructure/adapters/in/web/AuthController.java) · [Cliente HTTP](../../../frontend/src/services/api.ts) · [Pruebas](../pruebas/PRUEBAS.md#registro-de-resultados)
 
-La columna de verificación enlaza casos de aceptación propuestos. Sus resultados reales se consultan en Pruebas. Los códigos de la última columna remiten al [backlog](../../../AUDIT_REMEDIATION.md).
+La columna de verificación enlaza casos de aceptación propuestos. Sus resultados reales se consultan en Pruebas. Los códigos de la última columna remiten al [backlog](../../AUDIT_REMEDIATION.md).
 
 | Requisito | Diseño | Punto de implementación | Verificación | Hallazgos relacionados |
 | --- | --- | --- | --- | --- |

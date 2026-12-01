@@ -11,4 +11,4 @@ El código vive en `src/main/java/com/shoestore/inventory/`. Sigue el `pom.xml` 
 
 ## Trazabilidad del backend
 
-- Cuando cambien contratos HTTP, permisos, transacciones o garantías de stock, actualiza el requisito o decisión afectados y su referencia en la [matriz](../docs/rup/implementacion/IMPLEMENTACION.md#matriz-de-trazabilidad). Registra la evidencia en [Pruebas](../docs/rup/pruebas/PRUEBAS.md). Si cambia el esquema, el arranque o la configuración operativa, actualiza también [Despliegue](../docs/rup/despliegue/DESPLIEGUE.md).
+- Cuando cambien contratos HTTP, permisos, transacciones o garantías de stock, actualiza el requisito o decisión afectados y su referencia en la [matriz](../doc/rup/implementacion/IMPLEMENTACION.md#matriz-de-trazabilidad). Registra la evidencia en [Pruebas](../doc/rup/pruebas/PRUEBAS.md). Si cambia el esquema, el arranque o la configuración operativa, actualiza también [Despliegue](../doc/rup/despliegue/DESPLIEGUE.md).
