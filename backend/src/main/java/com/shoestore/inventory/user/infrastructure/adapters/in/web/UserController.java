@@ -2,6 +2,7 @@ package com.shoestore.inventory.user.infrastructure.adapters.in.web;
 
 import com.shoestore.inventory.user.application.ports.in.UserManagementUseCase;
 import com.shoestore.inventory.user.domain.exception.UserNotFoundException;
+import com.shoestore.inventory.user.domain.exception.UserDeactivationException;
 import com.shoestore.inventory.user.domain.model.User;
 import com.shoestore.inventory.user.infrastructure.adapters.in.web.dto.CreateUserRequest;
 import com.shoestore.inventory.user.infrastructure.adapters.in.web.dto.UserResponse;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -49,7 +51,15 @@ public class UserController {
 	@PatchMapping("/{id}/toggle-status")
 	public UserResponse toggleUserStatus(@PathVariable Long id,
 			@AuthenticationPrincipal LoginResponse actor) {
-		return UserResponse.from(userManagementUseCase.toggleUserStatus(id, actor.id()));
+		try {
+			return UserResponse.from(userManagementUseCase.toggleUserStatus(id, actor.id()));
+		} catch (UserDeactivationException exception) {
+			HttpStatus status = switch (exception.getReason()) {
+				case PROTECTED_OWNER -> HttpStatus.FORBIDDEN;
+				case SELF_DEACTIVATION, LAST_ACTIVE_ADMIN -> HttpStatus.BAD_REQUEST;
+			};
+			throw new ResponseStatusException(status, exception.getMessage(), exception);
+		}
 	}
 
 	@ExceptionHandler(UserNotFoundException.class)

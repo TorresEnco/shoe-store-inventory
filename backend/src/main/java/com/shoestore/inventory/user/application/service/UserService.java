@@ -5,13 +5,13 @@ import com.shoestore.inventory.user.application.ports.in.UserManagementUseCase;
 import com.shoestore.inventory.user.application.ports.out.UserRepositoryPort;
 import com.shoestore.inventory.user.domain.exception.InvalidCredentialsException;
 import com.shoestore.inventory.user.domain.exception.UserNotFoundException;
+import com.shoestore.inventory.user.domain.exception.UserDeactivationException;
+import com.shoestore.inventory.user.domain.exception.UserDeactivationException.Reason;
 import com.shoestore.inventory.user.domain.model.Role;
 import com.shoestore.inventory.user.domain.model.User;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Comparator;
 import java.util.List;
@@ -88,16 +88,13 @@ public class UserService implements LoginUseCase, UserManagementUseCase {
 		boolean newStatus = !Boolean.TRUE.equals(user.getActive());
 		if (!newStatus) {
 			if ("admin".equalsIgnoreCase(user.getUsername())) {
-				throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-						"La cuenta principal del dueño está protegida y no puede desactivarse.");
+				throw new UserDeactivationException(Reason.PROTECTED_OWNER);
 			}
 			if (user.getId().equals(currentUserId)) {
-				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-						"No puedes desactivar tu propia cuenta.");
+				throw new UserDeactivationException(Reason.SELF_DEACTIVATION);
 			}
 			if (isLastActiveAdmin(user)) {
-				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-						"No puedes desactivar al último administrador activo.");
+				throw new UserDeactivationException(Reason.LAST_ACTIVE_ADMIN);
 			}
 		}
 

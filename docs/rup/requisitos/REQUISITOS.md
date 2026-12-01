@@ -56,6 +56,8 @@ La venta procesa stock, cabecera y líneas como una unidad. El stock se mantiene
 
 El servidor deriva identidad y rol de la sesión. CASHIER puede consultar productos, precios y stock, ajustar existencias, registrar clientes y consultarlos, aplicar descuentos manuales, registrar ventas y consultar solo las propias. ADMIN puede además administrar empleados y roles, consultar ventas ajenas, anular ventas y acceder a analíticas y reportes. Las ventas históricas sin empleado conservan ese estado y solo ADMIN puede consultarlas o anularlas. Toda operación sin clasificación se deniega. La propiedad se comprueba también al consultar una venta individual. [SEC-01 y DB-01](../../../AUDIT_REMEDIATION.md)
 
+Se conservan las reglas existentes de desactivación: la cuenta con usuario `admin` está protegida sin distinguir mayúsculas; no se permite desactivar la propia cuenta ni al último administrador activo. Los rechazos no modifican ni guardan al usuario. Estas restricciones no impiden reactivar una cuenta inactiva. El caso de uso expresa el motivo como error de negocio y el adaptador mantiene `403` para la cuenta protegida, `400` para los otros dos rechazos y `404` para un usuario inexistente. Solo ADMIN con sesión válida y CSRF puede cambiar estados. [Verificación ARC-01](../pruebas/PRUEBAS.md#arc-01--errores-de-usuario-sin-http-en-aplicación)
+
 El arranque de producción exige configuración externa de PostgreSQL y excluye la siembra de demostración. El aprovisionamiento inicial crea un administrador mediante una ejecución local sin servidor HTTP y se rechaza cuando ya hay un administrador activo. [SEC-02](../../../AUDIT_REMEDIATION.md)
 
 ### RNF-04 Coste de las lecturas

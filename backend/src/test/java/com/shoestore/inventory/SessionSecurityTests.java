@@ -21,6 +21,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.context.web.WebAppConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
@@ -51,6 +52,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(SpringExtension.class)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @WebAppConfiguration
 @ContextConfiguration(classes = SessionSecurityTests.Config.class)
 class SessionSecurityTests {
@@ -336,5 +338,55 @@ class SessionSecurityTests {
         user.setActive(false);
         mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isUnauthorized());
         assertTrue(session.isInvalid());
+    }
+
+    @Test void adminDeactivationRulesKeepTheirHttpContract() throws Exception {
+        user.setRole(Role.ADMIN);
+        var session = login();
+        var token = csrf(session);
+        var owner = new User(8L, "Dueño", "AdMiN", null, Role.ADMIN, true, null);
+        var lastAdmin = new User(9L, "Administrador", "other-admin", null, Role.ADMIN, true, null);
+        when(users.findById(8L)).thenReturn(Optional.of(owner));
+        when(users.findById(9L)).thenReturn(Optional.of(lastAdmin));
+        when(users.findAll()).thenReturn(java.util.List.of(lastAdmin));
+        mvc.perform(patch("/api/users/8/toggle-status").session(session).header("X-CSRF-TOKEN", token))
+                .andExpect(status().isForbidden()).andExpect(status().reason(
+                        "La cuenta principal del dueño está protegida y no puede desactivarse."));
+        mvc.perform(patch("/api/users/7/toggle-status").session(session).header("X-CSRF-TOKEN", token))
+                .andExpect(status().isBadRequest()).andExpect(status().reason("No puedes desactivar tu propia cuenta."));
+        mvc.perform(patch("/api/users/9/toggle-status").session(session).header("X-CSRF-TOKEN", token))
+                .andExpect(status().isBadRequest()).andExpect(status().reason(
+                        "No puedes desactivar al último administrador activo."));
+        mvc.perform(patch("/api/users/99/toggle-status").session(session).header("X-CSRF-TOKEN", token))
+                .andExpect(status().isNotFound()).andExpect(content().string("User not found with id 99"));
+        assertTrue(owner.getActive());
+        assertTrue(lastAdmin.getActive());
+        assertTrue(user.getActive());
+        verify(users, never()).save(any());
+    }
+
+    @Test void cashierCannotToggleAnEmployeeEvenWithCsrf() throws Exception {
+        var session = login();
+        mvc.perform(patch("/api/users/8/toggle-status").session(session).header("X-CSRF-TOKEN", csrf(session)))
+                .andExpect(status().isForbidden());
+        verify(users, never()).findById(8L);
+        verify(users, never()).save(any());
+    }
+
+    @Test void adminCanToggleAnEmployeeOnlyWithCsrf() throws Exception {
+        user.setRole(Role.ADMIN);
+        var session = login();
+        var employee = new User(8L, "Empleado", "employee", null, Role.CASHIER, true, null);
+        when(users.findById(8L)).thenReturn(Optional.of(employee));
+        when(users.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        mvc.perform(patch("/api/users/8/toggle-status").session(session)).andExpect(status().isForbidden());
+        verify(users, never()).save(any());
+        String token = csrf(session);
+        mvc.perform(patch("/api/users/8/toggle-status").session(session).header("X-CSRF-TOKEN", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(8))
+                .andExpect(jsonPath("$.active").value(false)).andExpect(jsonPath("$.password").doesNotExist());
+        mvc.perform(patch("/api/users/8/toggle-status").session(session).header("X-CSRF-TOKEN", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(true));
+        verify(users, times(2)).save(employee);
     }
 }
