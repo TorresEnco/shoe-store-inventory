@@ -13,6 +13,8 @@ import ShoeCard from '../components/ShoeCard';
 import QuantityDrawer, { type DrawerVariant } from '../components/QuantityDrawer';
 import FloatingOrderBar from '../components/FloatingOrderBar';
 import CheckoutModal from '../components/CheckoutModal';
+import SaleSummaryDialog from '../components/SaleSummaryDialog';
+import type { ApiSale } from '../services/api';
 import SearchBar from '../components/SearchBar';
 import CategoryPills from '../components/CategoryPills';
 import { CATEGORIES, type FilterCategory } from '../data/categoryFilters';
@@ -36,7 +38,7 @@ export default function PosView({
   const [cart, setCart] = useState<Map<string, CartItem>>(new Map());
   const [drawerVariant, setDrawerVariant] = useState<DrawerVariant | null>(null);
   const [internalCheckoutOpen, setInternalCheckoutOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [confirmedSale, setConfirmedSale] = useState<ApiSale | null>(null);
 
   const isCheckoutOpen = externalIsCheckoutOpen ?? internalCheckoutOpen;
   const setCheckoutOpen = (open: boolean) => {
@@ -86,11 +88,10 @@ export default function PosView({
     });
   };
 
-  const handleConfirmSale = () => {
+  const handleConfirmSale = (sale: ApiSale) => {
     setCart(new Map());
     setCheckoutOpen(false);
-    setToastMessage('¡Venta registrada con éxito!');
-    setTimeout(() => setToastMessage(null), 3500);
+    setConfirmedSale(sale);
     void onSaleCompleted?.();
   };
 
@@ -111,14 +112,7 @@ export default function PosView({
 
   return (
     <>
-      {toastMessage && (
-        <div className="fixed top-16 left-0 right-0 z-50 max-w-md mx-auto px-4 animate-bounce">
-          <div className="flex items-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 text-white shadow-xl">
-            <span className="text-xl">✅</span>
-            <span className="text-xs font-bold">{toastMessage}</span>
-          </div>
-        </div>
-      )}
+      {confirmedSale && <SaleSummaryDialog sale={confirmedSale} onClose={() => setConfirmedSale(null)} />}
 
       <div className={`flex flex-col gap-4 px-4 py-4 transition-all duration-300 ${cartArray.length > 0 ? 'pb-36' : 'pb-6'}`}>
         <div>

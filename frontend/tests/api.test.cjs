@@ -101,12 +101,33 @@ test('sale payload keeps the explicit customer identity on retry', async () => {
   const api = client(async (url, options) => {
     if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'fixture' });
     sent.push({ key: options.headers.get('Idempotency-Key'), body: JSON.parse(options.body) });
-    return Response.json({ id: 1 }, { status: 201 });
+    return Response.json({ id: 1, total: 10, status: 'COMPLETED', paymentType: 'CASH',
+      items: [{ quantity: 1, subtotal: 10 }] }, { status: 201 });
   });
   const payload = { customerId: 12, paymentType: 'CASH', items: [{ variantId: 3, quantity: 1, unitPrice: 10 }] };
   await api.processSale(payload, 'same-key');
   await api.processSale(payload, 'same-key');
   assert.deepEqual(sent, [{ key: 'same-key', body: payload }, { key: 'same-key', body: payload }]);
+});
+
+test('sale confirmation uses the persisted result and rejects an incomplete or inconsistent summary', async () => {
+  const saved = { id: 41, total: 19.98, status: 'COMPLETED', paymentType: 'CASH',
+    items: [{ quantity: 2, subtotal: 19.98 }] };
+  const payload = { paymentType: 'CASH', items: [{ variantId: 3, quantity: 1, unitPrice: 10 }] };
+  const apiFor = body => client(async url => url.endsWith('/csrf')
+    ? Response.json({ headerName: 'X-CSRF-TOKEN', token: 'fixture' }) : Response.json(body, { status: 201 }));
+  assert.deepEqual(JSON.parse(JSON.stringify(await apiFor(saved).processSale(payload, 'key'))), saved);
+  assert.equal((await apiFor({ ...saved, status: 'CANCELLED' }).processSale(payload, 'key')).status, 'CANCELLED');
+  for (const invalid of [null, {}, { id: 41 }, { ...saved, id: -1 }, { ...saved, total: '19.98' },
+    { ...saved, total: 20 }, { ...saved, total: 19.981 }, { ...saved, total: 1e20 },
+    { ...saved, items: [] }, { ...saved, status: 'UNKNOWN' },
+    { ...saved, paymentType: 'CARD' }, { ...saved, items: [null] },
+    { ...saved, items: [{ quantity: 0, subtotal: 19.98 }] },
+    { ...saved, items: [{ quantity: 2, subtotal: 19.981 }] }]) {
+    const invalidApi = apiFor(invalid);
+    await assert.rejects(invalidApi.processSale(payload, 'same-key'),
+      error => error instanceof invalidApi.ApiTransportError && error.kind === 'response');
+  }
 });
 
 test('a missing selected customer reports a confirmed and actionable sale rejection', async () => {

@@ -1,14 +1,9 @@
 import SheetDialog from './SheetDialog';
-/**
- * CheckoutModal.tsx
- *
- * Fullscreen mobile checkout modal with fixed header, scrollable body,
- * cash payment, and pinned sticky footer.
- */
+// Mobile checkout with cash payment and a locked retry state for unknown outcomes.
 
 import { useRef, useState } from 'react';
 import type { CartItem } from '../types/cart';
-import { processSale, SaleRejectedError, ApiTransportError } from '../services/api';
+import { processSale, SaleRejectedError, ApiTransportError, type ApiSale } from '../services/api';
 import CheckoutYapeSection from './CheckoutYapeSection';
 import CheckoutItemList from './CheckoutItemList';
 import CheckoutTotals from './CheckoutTotals';
@@ -20,7 +15,7 @@ interface CheckoutModalProps {
   cart: CartItem[];
   onClose: () => void;
   onRemoveItem: (variantId: number) => void;
-  onConfirmSale: () => void;
+  onConfirmSale: (sale: ApiSale) => void;
 }
 
 export default function CheckoutModal({
@@ -57,7 +52,7 @@ export default function CheckoutModal({
       setHasPendingSale(true);
       setIsSubmitting(true);
       setErrorMessage(null);
-      await processSale({
+      const sale = await processSale({
         ...customerFields,
         paymentType: 'CASH',
         items: cart.map((item) => ({
@@ -69,7 +64,7 @@ export default function CheckoutModal({
       pendingKey.current = null;
       setHasPendingSale(false);
       setCustomer({ mode: 'general', customerName: '', customerPhone: '' });
-      onConfirmSale();
+      onConfirmSale(sale);
     } catch (cause) {
       if (cause instanceof SaleRejectedError) {
         pendingKey.current = null;
@@ -83,13 +78,6 @@ export default function CheckoutModal({
       submitting.current = false;
       setIsSubmitting(false);
     }
-  };
-
-  const handleWhatsApp = () => {
-    const text = encodeURIComponent(
-      `¡Hola! Gracias por su compra en Comercial Torres.\nTotal: S/. ${totalPrice.toFixed(2)} (${totalPairs} pares).`
-    );
-    window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
   return (
@@ -106,9 +94,9 @@ export default function CheckoutModal({
               <span className="text-xl">📠</span>
               <div>
                 <p className="text-xs font-bold text-stone-800">
-                  Resumen de Venta <span className="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full">{totalPairs} productos</span>
+                  Resumen de Venta <span className="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full">{totalPairs} {totalPairs === 1 ? 'par' : 'pares'}</span>
                 </p>
-                <p className="text-[10px] font-medium text-emerald-700">● Terminal #01 · Caja Abierta</p>
+                <p className="text-[11px] text-stone-600">Revisa los datos antes de confirmar el cobro.</p>
               </div>
             </div>
           </div>
@@ -150,17 +138,6 @@ export default function CheckoutModal({
             </span>
             <span>{isSubmitting ? '⏳' : '✓'}</span>
           </button>
-          <button
-            type="button"
-            onClick={handleWhatsApp}
-            disabled={hasPendingSale}
-            className="w-full py-2.5 rounded-2xl border border-stone-200 bg-stone-50 text-stone-700 font-semibold text-xs transition-all active:scale-98 hover:bg-stone-100 flex items-center justify-center gap-1.5"
-          >
-            <span>💬 Enviar ticket por WhatsApp al cliente</span>
-          </button>
-          <p className="text-center text-[10px] text-stone-400 mt-0.5">
-            🔒 Transacción local protegida · Comercial Torres POS
-          </p>
         </footer>
       </div>
     </SheetDialog>

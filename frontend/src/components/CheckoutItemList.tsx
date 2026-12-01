@@ -18,7 +18,6 @@ export default function CheckoutItemList({ cart, onRemoveItem }: CheckoutItemLis
         <span className="text-xs font-bold text-stone-600 uppercase tracking-wider">
           Artículos en Orden
         </span>
-        <span className="text-[10px] text-stone-400">Lote #PE-204</span>
       </div>
       <div className="flex flex-col gap-2">
         {cart.map((item) => (

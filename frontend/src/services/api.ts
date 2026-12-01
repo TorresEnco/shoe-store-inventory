@@ -224,12 +224,24 @@ export function saveCatalog(payload: CatalogPayload, id?: number): Promise<ApiPr
   });
 }
 
-export function processSale(saleData: ProcessSalePayload, key: string): Promise<ApiSale> {
-  return request<ApiSale>('/sales', {
+export async function processSale(saleData: ProcessSalePayload, key: string): Promise<ApiSale> {
+  const sale = await request<ApiSale>('/sales', {
     method: 'POST',
     headers: { 'Idempotency-Key': key },
     body: JSON.stringify(saleData),
   });
+  if (!sale || !Number.isSafeInteger(sale.id) || sale.id <= 0
+    || typeof sale.total !== 'number' || !Number.isFinite(sale.total) || sale.total <= 0
+    || sale.total !== Number(sale.total.toFixed(2)) || !Number.isSafeInteger(Math.round(sale.total * 100))
+    || !['COMPLETED', 'CANCELLED'].includes(sale.status) || !['CASH', 'YAPE_PLIN'].includes(sale.paymentType)
+    || !Array.isArray(sale.items) || sale.items.length === 0
+    || sale.items.some(item => !item || !Number.isSafeInteger(item.quantity) || item.quantity <= 0
+      || typeof item.subtotal !== 'number' || !Number.isFinite(item.subtotal) || item.subtotal <= 0
+      || item.subtotal !== Number(item.subtotal.toFixed(2)) || !Number.isSafeInteger(Math.round(item.subtotal * 100)))
+    || Math.round(sale.total * 100) !== sale.items.reduce((sum, item) => sum + Math.round(item.subtotal * 100), 0)) {
+    throw new ApiTransportError('response', 'El resumen de venta recibido está incompleto o tiene importes inconsistentes.');
+  }
+  return sale;
 }
 
 export async function getTodaySales(): Promise<ApiSale[]> {
