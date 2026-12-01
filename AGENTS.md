@@ -29,6 +29,7 @@
 ## Verificación
 
 - Backend en `backend/`: `.\mvnw.cmd -o -B -ntp test` con caché local ejecuta las pruebas sin PostgreSQL y omite las de integración si no se habilitan sus variables. La prueba de contexto requiere `CTX_TEST_JDBC_URL` hacia un PostgreSQL desechable vacío; nunca uses la base de trabajo. Consulta el [procedimiento y las variables de integración](docs/rup/despliegue/DESPLIEGUE.md#pruebas-backend-aisladas). `test-compile` solo compila y no sustituye la ejecución.
+- El recorrido integrado de caja se habilita con `POS_TEST_JDBC_URL` hacia su propio PostgreSQL desechable vacío. Requiere construir antes el frontend y disponer de Node y Edge; `PosBrowserTests` controla el servidor, navegador y comprobaciones de persistencia. [Procedimiento](docs/rup/despliegue/DESPLIEGUE.md#recorrido-integrado-de-caja)
 - Frontend en `frontend/`: `npm run build` incluye `tsc -b`. Para comprobar tipos por separado con el compilador instalado usa `node node_modules/typescript/bin/tsc -b --force`. Ejecuta `npm run lint`. El repositorio todavía carece de un script de pruebas frontend.
 - Usa copias temporales si los checks generan archivos y la tarea requiere solo lectura. Registra comandos, resultados, fallos de línea base y verificaciones pendientes.
 

@@ -18,6 +18,16 @@ Las otras pruebas usan `TX01_TEST_JDBC_URL` (concurrencia), `DATA_TEST_JDBC_URL`
 
 ## Evidencia y condiciones para operar
 
+### Recorrido integrado de caja
+
+Construir el frontend con `npm.cmd run build` desde `frontend/`. Preparar un clúster PostgreSQL desechable vacío con el usuario de fixture indicado arriba, restringido a loopback y con un puerto libre. Desde `backend/`, asignar `$env:POS_TEST_JDBC_URL = 'jdbc:postgresql://127.0.0.1:PUERTO/postgres'` reemplazando `PUERTO`, y ejecutar `.\mvnw.cmd -o -B -ntp '-Dtest=PosBrowserTests' test`. La variable es independiente de las demás integraciones: no compartir su base con otros casos ni apuntarla a la base de trabajo. Sin ella, la prueba se omite.
+
+La prueba aplica 000–002 tras rechazar tablas preexistentes en public, crea tres cuentas y variantes sintéticas y arranca Spring en perfil test, con configuración del classpath y puerto aleatorio de loopback. Invoca `frontend/tests/live-pos-browser.mjs` con Node; este sirve el bundle y reenvía `/api` al servidor real mediante un proxy del mismo origen que conserva Host, Origin, cookies y CSRF. No simula la API. La cadena de seguridad permanece intacta: el backend continúa sin servir la interfaz directamente.
+
+Se requiere Node disponible en PATH y Edge instalado; por defecto se usa `C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`. Para otro ejecutable compatible con CDP, definir `POS_BROWSER_PATH` con su ruta; solo Edge fue verificado. Las credenciales de prueba son aleatorias y se transmiten al proceso hijo sin registrarlas. El único fallo de red inducido trunca una respuesta de venta `201` después de que el servidor haya confirmado la transacción.
+
+El runner cierra Spring, el proxy y el navegador y elimina su perfil temporal al terminar normalmente. Tras Maven, detener el clúster externo, eliminar exclusivamente su carpeta temporal y quitar `POS_TEST_JDBC_URL` del proceso. Para repetir, recrear un clúster vacío. El log del navegador y las capturas quedan en `backend/target/pos-browser/`, ignorado por Git; las aserciones JDBC comprueban el estado confirmado antes de cerrar Spring. Este montaje usa HTTP local: no acredita el proxy HTTPS ni el teléfono del destino. [Evidencia y cobertura](../pruebas/PRUEBAS.md#qa-01--recorrido-integrado-de-caja)
+
 ### Medición de lecturas sin datos de trabajo
 
 La regresión `ReadPerformanceTests` requiere su propio clúster PostgreSQL desechable vacío, con el usuario de fixture descrito arriba. En `backend/`, asignar `$env:PERF_TEST_JDBC_URL = 'jdbc:postgresql://127.0.0.1:PUERTO/postgres'` y ejecutar `.\mvnw.cmd -o -B -ntp '-Dtest=ReadPerformanceTests' test`. Reemplazar `PUERTO` por el puerto de loopback del clúster. La prueba rechaza un esquema público con tablas antes de migrar y luego trunca exclusivamente su fixture para alternar escenarios de 100 y 1.000 productos. Nunca usar una base de trabajo o compartida. Para repetir, recrear el clúster; al terminar, detenerlo y quitar `PERF_TEST_JDBC_URL` del proceso.
