@@ -7,7 +7,7 @@ Este directorio reúne la documentación mantenida del proyecto. El código y la
 | Necesidad | Fuente |
 | --- | --- |
 | Retomar el trabajo, conocer pendientes y próximo paso | [Continuación en local](AUDIT_REMEDIATION.md#continuación-en-local) |
-| Consultar alcance e hitos originales del producto | [Plan maestro](PLAN.md) |
+| Consultar alcance, pasos completados y cierres pendientes | [Plan maestro](PLAN.md) |
 | Consultar estado técnico y remediaciones | [Auditoría y backlog](AUDIT_REMEDIATION.md) |
 | Elegir skills y herramientas | [Guía y evaluación de skills](SKILLS.md) |
 | Ejecutar frontend y consultar sus comandos | [Desarrollo frontend](desarrollo/FRONTEND.md) |
@@ -26,4 +26,4 @@ Las skills instaladas pertenecen al entorno de cada colaborador. [SKILLS.md](SKI
 
 ## Mantenimiento
 
-Guarda la nueva documentación del proyecto en `doc/` y enlázala desde este índice. Actualiza la fuente correspondiente en lugar de copiar contenido entre planes, backlog y disciplinas. Conserva el plan como registro histórico y registra el estado actual y el relevo de sesiones en la auditoría. Al mover un documento, corrige también sus enlaces al código y las referencias que lo señalan.
+Guarda la nueva documentación del proyecto en `doc/` y enlázala desde este índice. Actualiza la fuente correspondiente en lugar de copiar contenido entre planes, backlog y disciplinas. El plan conserva el alcance original y sus casillas reflejan los pasos completados con evidencia, según la [regla del README raíz](../README.md). Registra el estado técnico detallado y el relevo de sesiones en la auditoría. Al mover un documento, corrige también sus enlaces al código y las referencias que lo señalan.

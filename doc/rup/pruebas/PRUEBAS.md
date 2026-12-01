@@ -36,6 +36,12 @@ Confirma para RNF-02 que dos ventas concurrentes del último par no pueden compl
 
 ## Registro de resultados
 
+### Actualización de casillas del plan
+
+- El 1 de diciembre de 2026 se actualizó el plan por solicitud del responsable: 15 pasos originales marcados según su alcance y evidencia existente, y siete cierres pendientes con casillas abiertas. Se distingue el prototipo de QR de su activación real y la prueba integrada de caja de la ampliación pendiente de catálogo. La sesión Servlet reemplaza al JWT del plan original según D-03.
+- El README raíz y las instrucciones de agentes requieren marcar cada paso cuando se complete y verifique y enlazar su evidencia. Verificación aprobada: 22 pasos consecutivos sin duplicados (15 completos y siete pendientes), 465 enlaces locales y anclas en 15 documentos sin errores, y únicamente los seis archivos documentales previstos modificados. `git diff --check` pasó.
+- No se ejecutaron nuevamente Maven, build, lint ni recorridos de navegador: solo cambian documentos e instrucciones. Las casillas se apoyan en las ejecuciones históricas enlazadas, sin cerrar los hallazgos todavía abiertos.
+
 ### Organización documental
 
 - El 1 de diciembre de 2026, en `docs/centralize-project-docs`, creada desde `21bb398`, se centralizaron plan, auditoría, guía de skills, documentación RUP y guía frontend en `doc/`. Se conservaron las reglas `AGENTS.md` en sus ámbitos y se actualizaron sus enlaces. El [índice documental](../../README.md) permite acceder a las fuentes sin duplicarlas.

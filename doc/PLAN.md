@@ -1,6 +1,6 @@
 # 📋 MASTER PROJECT PLAN: COMERCIAL TORRES
 
-> Plan histórico de alcance y prototipo. Las casillas siguientes conservan los hitos originales y no representan el estado operativo actual. Consulta el [backlog técnico](AUDIT_REMEDIATION.md), los [requisitos vigentes](rup/requisitos/REQUISITOS.md) y la [evidencia de pruebas](rup/pruebas/PRUEBAS.md). Para navegar por toda la documentación, usa el [índice](README.md).
+> Plan de alcance y seguimiento, actualizado el 1 de diciembre de 2026 contra el código y la evidencia registrada. `[x]` indica que el alcance del paso está implementado y tiene evidencia de verificación; `[ ]` indica trabajo pendiente. Completar los pasos de desarrollo no acredita la preparación para producción: los cierres pendientes figuran en la sección 5. Consulta el [backlog técnico](AUDIT_REMEDIATION.md), los [requisitos vigentes](rup/requisitos/REQUISITOS.md) y la [evidencia de pruebas](rup/pruebas/PRUEBAS.md). Para navegar por toda la documentación, usa el [índice](README.md).
 
 ## 1. Business & Domain Overview
 - **Store Name:** "Comercial Torres" (Peruvian retail shoe store).
@@ -60,26 +60,46 @@
 - [x] Step 2: POS Shoe Catalog & Category Filtering (`ShoeCard.tsx`, `PosView.tsx`)
 - [x] Step 3: Quantity Drawer with Editable Negotiated Price (`QuantityDrawer.tsx`)
 - [x] Step 4: Floating Cart Bar & Checkout Modal with Yape/Plin QR (`CheckoutModal.tsx`)
+  - QR de muestra y cobro en efectivo verificados. La activación real de Yape/Plin corresponde al paso 17.
 - [x] Step 5: Ajuste de Existencias View (`InventoryView.tsx`)
   - Model & Color selector.
   - Delta indicators (`+2 nuevos pares`, `vuelve a stock`, `sin variación`).
   - Reception summary sanity check before saving.
-- [ ] Step 6: Rotación y Análisis ABC Pareto View (`MetricsView.tsx`)
+- [x] Step 6: Rotación y Análisis ABC Pareto View (`MetricsView.tsx`)
   - Class A (80% revenue), Class B (15%), Class C (5% dead stock).
   - Velocity run rate (`pares/día`).
   - Liquidation opportunities (evaluating items > 45 days old using `created_at`).
-- [ ] Step 7: Alta y Edición de Calzado (`ProductFormModal.tsx`)
+- [x] Step 7: Alta y Edición de Calzado (`ProductFormModal.tsx`)
   - Reusable modal for creating new shoes AND editing prices, names, and colors.
-- [ ] Step 8: Minimalist Login View (`LoginView.tsx`)
+- [x] Step 8: Minimalist Login View (`LoginView.tsx`)
   - 2 inputs: Usuario and Contraseña.
 
+Evidencia de los pasos 1–8: [trazabilidad de interfaz y flujos](rup/implementacion/IMPLEMENTACION.md), [catálogo](rup/pruebas/PRUEBAS.md#pos-01--persistencia-del-catálogo), [analítica](rup/pruebas/PRUEBAS.md#ana-01-y-ana-02--analítica-real) y [caja integrada con login y ajustes](rup/pruebas/PRUEBAS.md#qa-01--recorrido-integrado-de-caja). Las comprobaciones de dispositivo y accesibilidad pendientes se conservan en el paso 18.
+
 ### Phase 2: Backend Core (Spring Boot + Hexagonal)
-- [ ] Step 9: PostgreSQL setup & `application.properties` connection.
-- [ ] Step 10: `product` Hexagonal Module (Domain Models, Ports, JPA Entities, Mappers).
-- [ ] Step 11: `sale` Hexagonal Module (Atomic sale transaction & stock decrement).
-- [ ] Step 12: `analytics` Hexagonal Module (Pareto ABC SQL queries & rotation metrics).
-- [ ] Step 13: `user` Hexagonal Module (Authentication & JWT).
+- [x] Step 9: PostgreSQL setup & external connection configuration.
+- [x] Step 10: `product` Hexagonal Module (Domain Models, Ports, JPA Entities, Mappers).
+- [x] Step 11: `sale` Hexagonal Module (Atomic sale transaction & stock decrement).
+- [x] Step 12: `analytics` Hexagonal Module (Pareto ABC queries & rotation metrics).
+- [x] Step 13: `user` Hexagonal Module (Authentication, server session, CSRF & role/resource authorization).
+  - La sesión Servlet sustituyó al JWT previsto originalmente por la [decisión acordada D-03](rup/analisis-diseno/DISENO.md#d-03-identidad-y-permisos).
+
+Evidencia de los pasos 9–13: [configuración y aprovisionamiento](rup/pruebas/PRUEBAS.md#sec-02--configuración-y-aprovisionamiento), [esquema versionado](rup/pruebas/PRUEBAS.md#db-01--esquema-versionado), [concurrencia de stock](rup/pruebas/PRUEBAS.md#tx-01--pv-06-y-concurrencia-de-stock), catálogo, analítica y recorrido integrado enlazados arriba. La validación del destino sigue pendiente en los pasos 19 y 22.
 
 ### Phase 3: Integration
-- [ ] Step 14: Connect React frontend fetch services to Spring Boot REST endpoints.
-- [ ] Step 15: End-to-end testing of real sale flow and stock updates.
+- [x] Step 14: Connect React frontend fetch services to Spring Boot REST endpoints.
+- [x] Step 15: End-to-end testing of real sale flow and stock updates.
+
+Evidencia: [integración observada](rup/implementacion/IMPLEMENTACION.md#integración-observada) y [recorrido real de caja](rup/pruebas/PRUEBAS.md#qa-01--recorrido-integrado-de-caja), que cubre venta, reintento sin duplicados, historial por empleado, anulación única y ajuste con recarga. Ampliar la automatización de catálogo sigue pendiente en el paso 16; QA-01 no se considera cerrado.
+
+## 5. Cierres pendientes
+
+Estos pasos recogen los pendientes ya identificados en el backlog. Las casillas se marcan al completar su alcance y registrar la evidencia; no basta con implementar una parte ni con omitir una prueba por falta de entorno.
+
+- [ ] Step 16: Ampliar el recorrido automatizado integrado al alta y edición de catálogo, con recarga, preservación de variantes y stock, y fallos de escritura adicionales. [QA-01 y POS-01](AUDIT_REMEDIATION.md#qa-01--medium--in_progress--transversal--media).
+- [ ] Step 17: Habilitar Yape/Plin con QR y destino reales verificados, confirmación de recepción y pruebas del flujo acordado. Requiere información del comercio. [POS-02](AUDIT_REMEDIATION.md#pos-02--high--in_progress--p5b--media).
+- [ ] Step 18: Comprobar el flujo en teléfono físico y con lector de pantalla, incluidos diálogos, teclado, sesión y recarga. [UX-01](AUDIT_REMEDIATION.md#ux-01--medium--fixed--p6--baja) y [SEC-01](AUDIT_REMEDIATION.md#sec-01--critical--in_progress--p1--media).
+- [ ] Step 19: Confirmar acceso del administrador operativo y coordinar la desactivación autorizada de cuentas de demostración y la rotación de credenciales PostgreSQL en el destino. [SEC-02](AUDIT_REMEDIATION.md#sec-02--high--fixed--p5a--media).
+- [ ] Step 20: Confirmar la zona horaria de origen de los timestamps históricos y documentar el resultado; cualquier conciliación necesaria requiere respaldo y autorización. [HIST-01](AUDIT_REMEDIATION.md#hist-01--medium--fixed--p7a--baja).
+- [ ] Step 21: Acordar volumen operativo y presupuesto de respuesta HTTP, medir con ese alcance y decidir si hacen falta paginación u otros ajustes. [PERF-01](AUDIT_REMEDIATION.md#perf-01--medium--fixed--p7b--media).
+- [ ] Step 22: Validar empaquetado y operación en el destino con HTTPS, frontend y API del mismo origen, proxy y controles de sesión. Registrar las comprobaciones antes de publicar. [Despliegue](rup/despliegue/DESPLIEGUE.md).
