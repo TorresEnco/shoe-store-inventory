@@ -36,6 +36,28 @@ Confirma para RNF-02 que dos ventas concurrentes del último par no pueden compl
 
 ## Registro de resultados
 
+### PERF-01 · Lecturas sin N+1
+
+- El 1 de diciembre de 2026, en `fix/read-query-performance`, basada en `be30f8e`, se midieron los casos de uso de catálogo, historial por período, historial propio de hoy y analítica de 30 días con PostgreSQL 18.1 desechable, Java 25, Spring Boot 4.1.1 e Hibernate 7.4.5. No se consultó la base de trabajo. El volumen operativo aún no fue confirmado: los tamaños siguientes son escenarios sintéticos, no una estimación del uso real.
+- Cada escenario contiene ocho variantes por producto, dos colores, cuatro tallas, diez marcas, cinco categorías, 25 clientes y dos empleados. Hay 20 ventas y 40 líneas por producto, distribuidas en 30 días; el 10 % de ventas están anuladas y el último producto queda sin ventas para probar inventario estancado. Un 10 % del catálogo está inactivo. Los escenarios son de 100 productos / 800 variantes / 2.000 ventas / 4.000 líneas y 1.000 productos / 8.000 variantes / 20.000 ventas / 40.000 líneas.
+- La prueba arranca con configuración de classpath, perfil test, esquema validado y Open EntityManager in View desactivado. Hibernate cuenta los statements preparados; cada lectura abre una sesión nueva. Tras un calentamiento se toman tres muestras, sin aserciones sobre tiempo. Se mide desde la llamada al caso de uso hasta su retorno, incluido el mapeo al dominio y el cierre transaccional. No incluye arranque, siembra, serialización HTTP, red ni navegador. La línea base se ejecutó antes de compilar los cambios de los repositorios; la comparación usa las mismas fixtures y método.
+
+| Productos | Lectura | Consultas antes | Después | ms antes, mediana / máximo | ms después, mediana / máximo |
+| --- | --- | --- | --- | --- | --- |
+| 100 | Catálogo | 118 | 1 | 69.25 / 79.77 | 24.90 / 37.59 |
+| 100 | Historial del período | 2.001 | 1 | 822.70 / 836.78 | 66.46 / 76.59 |
+| 100 | Historial propio de hoy | 67 | 1 | 31.06 / 31.29 | 9.21 / 9.25 |
+| 100 | Analítica de 30 días | 120 | 3 | 57.85 / 81.86 | 34.18 / 49.97 |
+| 1.000 | Catálogo | 1.018 | 1 | 120.19 / 148.01 | 55.47 / 66.60 |
+| 1.000 | Historial del período | 20.001 | 1 | 48645.11 / 49101.51 | 381.65 / 396.96 |
+| 1.000 | Historial propio de hoy | 667 | 1 | 1772.80 / 1773.88 | 21.07 / 23.56 |
+| 1.000 | Analítica de 30 días | 1.020 | 3 | 227.70 / 233.60 | 214.88 / 228.81 |
+
+- La corrección agrega grafos de carga solo a los listados JPA implicados. `ReadPerformanceTests` fija presupuestos de una consulta para catálogo y ambos historiales y tres para analítica, en los dos tamaños. Comprueba raíces sin duplicados, ocho variantes por producto, tallas ordenadas, dos colores, marcas y categorías, inactivos conservados, dos líneas por venta, clientes, alcance de empleado y total de ventas. El informe conserva 3.600 / 36.000 pares netos y S/. 36.000 / 360.000 de ingreso. Se añaden un producto sin marca, categoría ni variantes, un propietario sin ventas y una venta sin cliente para comprobar relaciones opcionales.
+- Pasó la línea base: una prueba, cero fallos, errores y omisiones. Después pasó la regresión dirigida con los presupuestos nuevos: una prueba, cero fallos, errores y omisiones. La suite completa con `PERF_TEST_JDBC_URL` habilitada descubrió 41 casos: 36 ejecutados, cero fallos y errores y cinco omitidos por sus variables PostgreSQL no habilitadas (contexto, concurrencia, clientes, historial de límites y persistencia analítica). La repetición dentro de la suite mantuvo los mismos conteos; la mediana del historial grande fue 314.45 ms. Los tiempos son locales y tienen variabilidad; no constituyen un SLA.
+- Se ejecutó Maven 3.10.0 de la caché mediante su launcher Java, con `-o -B -ntp -Dtest=ReadPerformanceTests test` para la comparación y `-o -B -ntp test` para la suite. El wrapper conserva el problema de PowerShell registrado en QA-01; se usó un runner temporal dentro de target, fuera del sandbox con autorización. El JDK original funcionó en esa ejecución, sin copiarlo ni descargar herramientas. Cada fase creó su propio clúster en TEMP, restringido a loopback, lo detuvo y eliminó al finalizar. Los logs de medición quedan en `backend/target/read-perf-baseline.log`, `read-perf-after.log` y `read-perf-suite.log`, excluidos de Git.
+- No se añadieron dependencias, índices ni migraciones y no se ejecutó frontend, porque los contratos y la interfaz no cambiaron. No se repitieron los otros cinco escenarios PostgreSQL ni se midió carga concurrente, memoria o tamaño del JSON. Los listados siguen completos: PERF-01 queda FIXED por el N+1 y conserva pendiente acordar volumen y presupuesto de respuesta HTTP para decidir paginación o nuevas mediciones. [Diseño y fuentes técnicas](../analisis-diseno/DISENO.md#d-10-plan-de-carga-de-listados) · [Procedimiento](../despliegue/DESPLIEGUE.md#medición-de-lecturas-sin-datos-de-trabajo)
+
 ### UX-02 · Resumen de venta confirmado
 
 - El 1 de diciembre de 2026, en `fix/checkout-sale-summary`, basada en `496e780`, se retiraron el cálculo local de IGV, «Boleta Electrónica», el lote y la terminal ficticios y el ticket previo al cobro. La vista previa se identifica como carrito; el resumen posterior toma ID, estado, pares, medio y total de la respuesta de venta. El enlace de WhatsApp contiene esos mismos datos y aclara que no es comprobante de pago. No se añadieron dependencias ni se cambió el contrato backend, la política monetaria o el esquema.

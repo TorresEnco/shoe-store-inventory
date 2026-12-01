@@ -18,6 +18,12 @@ Las otras pruebas usan `TX01_TEST_JDBC_URL` (concurrencia), `DATA_TEST_JDBC_URL`
 
 ## Evidencia y condiciones para operar
 
+### Medición de lecturas sin datos de trabajo
+
+La regresión `ReadPerformanceTests` requiere su propio clúster PostgreSQL desechable vacío, con el usuario de fixture descrito arriba. En `backend/`, asignar `$env:PERF_TEST_JDBC_URL = 'jdbc:postgresql://127.0.0.1:PUERTO/postgres'` y ejecutar `.\mvnw.cmd -o -B -ntp '-Dtest=ReadPerformanceTests' test`. Reemplazar `PUERTO` por el puerto de loopback del clúster. La prueba rechaza un esquema público con tablas antes de migrar y luego trunca exclusivamente su fixture para alternar escenarios de 100 y 1.000 productos. Nunca usar una base de trabajo o compartida. Para repetir, recrear el clúster; al terminar, detenerlo y quitar `PERF_TEST_JDBC_URL` del proceso.
+
+La prueba imprime volumen, número de consultas y mediana y máximo de tres muestras después de un calentamiento. Los límites automatizados son una consulta para catálogo e historial y tres para analítica, con sesiones nuevas y Open EntityManager in View desactivado. Los tiempos no son límites de CI ni garantías de producción. No activar estadísticas de Hibernate en producción para instalar este cambio. La fixture SQL vive en `src/test/resources/read-performance-fixture.sql`; no es una migración. [Evidencia](../pruebas/PRUEBAS.md#perf-01--lecturas-sin-n1)
+
 ### Arranque local en Windows
 
 Para la base de trabajo existente, completar `backend/config/application.properties`, excluido de Git, con URL JDBC, usuario y contraseña de PostgreSQL. La plantilla versionada es [application.properties.example](../../../backend/config/application.properties.example); en otra copia del repositorio, copiarla como `application.properties` en la misma carpeta. No guardar credenciales en `src/main/resources`, que se empaqueta con la aplicación. En archivos properties, una barra inversa literal se escribe como `\\`.
