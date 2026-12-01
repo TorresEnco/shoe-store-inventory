@@ -2,7 +2,7 @@
 
 ## Evidencia disponible
 
-La [línea base de la auditoría](../../../AUDIT_REMEDIATION.md#línea-base-del-18-de-noviembre-de-2026) registra que Maven compiló código de aplicación y prueba, que el build y la comprobación de tipos del frontend pasaron y que ESLint reportó seis errores. Es evidencia histórica de compilación y análisis estático. La única prueba Java identificada es `contextLoads`, que quedó sin ejecutar porque carga el contexto con la configuración principal. El frontend tiene scripts de build y lint, y carece de suite de pruebas declarada. Esta preparación documental no añadió una ejecución de aplicación. [InventoryApplicationTests](../../../backend/src/test/java/com/shoestore/inventory/InventoryApplicationTests.java#L6) · [package.json](../../../frontend/package.json#L6)
+La [línea base de la auditoría](../../../AUDIT_REMEDIATION.md#línea-base-del-18-de-noviembre-de-2026) registra que Maven compiló código de aplicación y prueba, que el build y la comprobación de tipos del frontend pasaron y que ESLint reportó seis errores. Es evidencia histórica de compilación y análisis estático. En esa línea base solo se identificó `contextLoads`, sin ejecutar por cargar la configuración principal. Las correcciones posteriores añadieron pruebas unitarias, web y PostgreSQL; el contexto ya está aislado y se ejecutó el 1 de diciembre de 2026. El frontend conserva build y lint y pruebas HTTP ejecutables con Node, sin un script general de pruebas en package.json. Los resultados y sus límites se mantienen en el registro siguiente. [InventoryApplicationTests](../../../backend/src/test/java/com/shoestore/inventory/InventoryApplicationTests.java#L6) · [package.json](../../../frontend/package.json#L6)
 
 ## Casos de verificación propuestos
 
@@ -35,6 +35,14 @@ Confirma para RNF-01 que selección, cobro, errores y regreso al carrito funcion
 Confirma para RNF-02 que dos ventas concurrentes del último par no pueden completarse ambas, que un fallo tardío revierte la operación, que una anulación restituye una sola vez y que un reintento conserva el mismo registro. Releer stock y venta desde otra transacción y comprobar la igualdad entre total y suma de subtotales.
 
 ## Registro de resultados
+
+### QA-01 · Contexto backend aislado
+
+- El 1 de diciembre de 2026, en `fix/isolated-backend-tests`, se sustituyó el arranque implícito de `InventoryApplicationTests` por un arranque condicionado a `CTX_TEST_JDBC_URL`, con el mismo patrón de PostgreSQL desechable de las pruebas existentes. Rechaza un esquema público con tablas antes de migrar y aplica 000–002. El contexto carga solo `classpath:/application.properties`, fija datasource de fixture, `ddl-auto=validate`, desactiva inicialización SQL y abre HTTP únicamente en loopback con puerto aleatorio. No se añadieron dependencias ni se cambió código de producción.
+- Maven 3.10.0 offline, objetivo `test`, pasó: 40 casos descubiertos, 35 ejecutados, cero fallos y errores, cinco omitidos porque no estaban habilitadas las variables PostgreSQL. Las omisiones corresponden a contexto, concurrencia, clientes, historial y persistencia analítica; no equivalen a pruebas de integración aprobadas.
+- Maven offline, `-Dtest=InventoryApplicationTests test`, con `CTX_TEST_JDBC_URL` apuntando a PostgreSQL 18 desechable en loopback, pasó una prueba sin fallos, errores ni omisiones. Se verificó el datasource esperado, la ausencia del bean `DataInitializer` con perfiles `test,demo` y cero filas en usuarios, productos, variantes, clientes, ventas y líneas. La aplicación cerró Tomcat y el pool JDBC. No se accedió a la base de trabajo.
+- El wrapper falló antes de Maven por acceso a `Target[0]` nulo en PowerShell; los primeros lanzamientos Java fallaron al cargar `java.security` dentro del sandbox. Se completó la verificación fuera del sandbox con autorización, usando el launcher Java de la distribución Maven 3.10.0 ya almacenada en caché y una copia temporal del JDK 25 en ruta sin acentos. No se descargaron herramientas ni se modificó el wrapper. [Procedimiento habitual](../despliegue/DESPLIEGUE.md#pruebas-backend-aisladas)
+- Se detuvo el clúster desechable y se eliminaron sus datos, la copia temporal del JDK y los logs auxiliares de esta verificación. No se repitieron los otros cuatro escenarios PostgreSQL, ni build/lint/frontend, porque esta entrega solo cambia la prueba de contexto y documentación. QA-01 sigue abierto por la automatización de flujos; teléfono físico, lector de pantalla y despliegue mantienen sus pendientes anteriores.
 
 ### DATA-01 · Identidad de clientes y pares netos
 

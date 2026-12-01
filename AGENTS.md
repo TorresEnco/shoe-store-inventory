@@ -6,6 +6,13 @@
 - `frontend/` usa React 19, TypeScript 6, Vite y Tailwind CSS v4. Las reglas por área están en [backend/AGENTS.md](backend/AGENTS.md) y [frontend/AGENTS.md](frontend/AGENTS.md).
 - [PLAN.md](PLAN.md) conserva el producto y sus hitos. [AUDIT_REMEDIATION.md](AUDIT_REMEDIATION.md) registra el estado técnico verificado y el orden de corrección. Comprueba el flujo real antes de considerar operativa una pantalla o una ruta.
 
+## Inicio y cierre de sesión
+
+- Al iniciar una sesión de trabajo, revisa la rama, `git status`, los últimos commits y la sección [Continuación en local](AUDIT_REMEDIATION.md#continuación-en-local). Contrasta el paquete relevante con el código y la evidencia en [Pruebas](docs/rup/pruebas/PRUEBAS.md); lee las reglas del área antes de editarla.
+- Resume brevemente dónde quedó el proyecto, los últimos cambios, las verificaciones pendientes y el siguiente paso recomendado, sin esperar a que el usuario solicite este repaso. Si ya hay una tarea concreta, usa el repaso como contexto y continúa con ella.
+- Usa `PLAN.md` para el alcance y los hitos históricos, y `AUDIT_REMEDIATION.md` para el estado técnico actual. No interpretes las casillas del prototipo como prueba de funcionamiento ni presentes verificaciones registradas en sesiones anteriores como ejecutadas de nuevo.
+- Al cerrar un avance, actualiza «Continuación en local» con el punto alcanzado, la evidencia y el siguiente paso, incluyendo sus dependencias o autorizaciones pendientes. Mantén allí el relevo entre sesiones, sin duplicarlo en otro archivo ni guardar secretos. Comprueba siempre el estado vivo de Git; no lo deduzcas de una nota anterior.
+
 ## Reglas de cambio
 
 - Conserva la arquitectura hexagonal. Mantén el dominio en Java puro, los casos de uso y puertos en aplicación y HTTP y JPA en sus adaptadores. Evita dependencias circulares entre módulos.
@@ -21,7 +28,7 @@
 
 ## Verificación
 
-- Backend en `backend/`: `.\mvnw.cmd -o -B -ntp test-compile` con caché local. Ejecuta `mvnw.cmd test` cuando haya una configuración de prueba aislada. La prueba de contexto actual carga la configuración principal y puede actualizar el esquema y sembrar datos.
+- Backend en `backend/`: `.\mvnw.cmd -o -B -ntp test` con caché local ejecuta las pruebas sin PostgreSQL y omite las de integración si no se habilitan sus variables. La prueba de contexto requiere `CTX_TEST_JDBC_URL` hacia un PostgreSQL desechable vacío; nunca uses la base de trabajo. Consulta el [procedimiento y las variables de integración](docs/rup/despliegue/DESPLIEGUE.md#pruebas-backend-aisladas). `test-compile` solo compila y no sustituye la ejecución.
 - Frontend en `frontend/`: `npm run build` incluye `tsc -b`. Para comprobar tipos por separado con el compilador instalado usa `node node_modules/typescript/bin/tsc -b --force`. Ejecuta `npm run lint`. El repositorio todavía carece de un script de pruebas frontend.
 - Usa copias temporales si los checks generan archivos y la tarea requiere solo lectura. Registra comandos, resultados, fallos de línea base y verificaciones pendientes.
 

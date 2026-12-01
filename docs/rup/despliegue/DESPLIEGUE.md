@@ -8,6 +8,14 @@
 | Backend | El POM utiliza Java 25, Spring Boot y Maven. La configuración principal fija el puerto `8080` y CORS admite el origen local de desarrollo. [pom.xml](../../../backend/pom.xml#L29) · [application.properties](../../../backend/src/main/resources/application.properties#L3) · [WebCorsConfig](../../../backend/src/main/java/com/shoestore/inventory/shared/config/WebCorsConfig.java#L11) |
 | Datos | PostgreSQL con `ddl-auto=validate`. El arranque requiere `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`. Entregar los valores por configuración externa del proceso o un gestor de secretos. [Validación de configuración](../../../backend/src/main/java/com/shoestore/inventory/shared/config/DatabaseSettings.java) |
 
+## Pruebas backend aisladas
+
+Desde `backend/`, ejecutar `.\mvnw.cmd -o -B -ntp test` sin las variables de integración ejecuta las pruebas unitarias y web y omite los escenarios PostgreSQL. Un resultado exitoso con omisiones no acredita esas integraciones. No habilitar variables que apunten a datos de trabajo.
+
+Para el contexto, preparar un clúster PostgreSQL desechable vacío, restringido a `127.0.0.1`, con un puerto libre y el usuario de fixture `tx01_fixture` / contraseña exclusiva de prueba `fixture-only`. En PowerShell, asignar `$env:CTX_TEST_JDBC_URL = 'jdbc:postgresql://127.0.0.1:PUERTO/postgres'`, reemplazando `PUERTO`, y ejecutar `.\mvnw.cmd -o -B -ntp '-Dtest=InventoryApplicationTests' test`. La prueba aplica las migraciones 000–002 y exige un esquema público sin tablas; recrear el clúster para repetir. Finalizada la prueba, detener ese clúster y quitar la variable con `Remove-Item Env:CTX_TEST_JDBC_URL`.
+
+Las otras pruebas usan `TX01_TEST_JDBC_URL` (concurrencia), `DATA_TEST_JDBC_URL` (clientes), `HIST_TEST_JDBC_URL` (historial) y `ANA_TEST_JDBC_URL` (analítica). Cada escenario necesita su propio clúster vacío; no apuntar varias variables al mismo clúster ni reutilizar uno ya migrado. Se conserva el patrón existente, sin instalar un runner nuevo. [Resultados y limitaciones del entorno](../pruebas/PRUEBAS.md#qa-01--contexto-backend-aislado)
+
 ## Evidencia y condiciones para operar
 
 ### Arranque local en Windows
