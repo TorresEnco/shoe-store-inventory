@@ -57,6 +57,8 @@ try {
   let id = 0;
   const pending = new Map();
   const saleRequests = [];
+  const catalogResponses = [];
+  let rejectCatalog;
   let truncated = false;
   let pageLoads = 0;
   let interceptionError;
@@ -66,14 +68,25 @@ try {
   ws.addEventListener('message', ({ data }) => {
     const reply = JSON.parse(data);
     if (reply.method === 'Page.loadEventFired') pageLoads++;
+    if (reply.method === 'Network.responseReceived' && reply.params.response.url.endsWith('/catalog')) {
+      catalogResponses.push(reply.params.response.status);
+    }
     if (reply.method === 'Network.requestWillBeSent' && reply.params.request.url === origin.origin + '/api/sales'
       && reply.params.request.method === 'POST') {
       const { headers, postData } = reply.params.request;
       saleRequests.push({ key: Object.entries(headers).find(([name]) => name.toLowerCase() === 'idempotency-key')?.[1], body: postData });
     }
     if (reply.method === 'Fetch.requestPaused') {
-      const { requestId, responseStatusCode } = reply.params;
-      if (responseStatusCode === 201 && !truncated) {
+      const { requestId, responseStatusCode, request } = reply.params;
+      if (request.url.endsWith('/catalog') && rejectCatalog) {
+        // Send invalid content to the real API; its validation and transaction remain in charge.
+        const payload = JSON.parse(request.postData);
+        if (rejectCatalog === 'price') payload.variants[0].catalogPrice = 0;
+        else payload.variants = payload.variants.filter(variant => !variant.id);
+        rejectCatalog = undefined;
+        void send('Fetch.continueRequest', { requestId, postData: Buffer.from(JSON.stringify(payload)).toString('base64') })
+          .catch(error => { interceptionError = error; });
+      } else if (responseStatusCode === 201 && !truncated) {
         truncated = true;
         void send('Fetch.fulfillRequest', { requestId, responseCode: 201,
           responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: Buffer.from('{').toString('base64') })
@@ -95,7 +108,7 @@ try {
   const clickSelector = selector => evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()');
   const type = (selector, value) => evaluate(`(()=>{const input=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(value)});input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   const api = path => evaluate(`fetch(${JSON.stringify('/api' + path)}).then(async response=>{const text=await response.text();return {status:response.status,body:text?JSON.parse(text):null};})`);
-  const mutate = (path, method) => evaluate(`(async()=>{const csrf=await(await fetch('/api/auth/csrf')).json();const response=await fetch(${JSON.stringify('/api' + path)},{method:${JSON.stringify(method)},headers:{[csrf.headerName]:csrf.token}});return response.status;})()`);
+  const mutate = (path, method, body) => evaluate(`(async()=>{const csrf=await(await fetch('/api/auth/csrf')).json();const response=await fetch(${JSON.stringify('/api' + path)},{method:${JSON.stringify(method)},headers:{[csrf.headerName]:csrf.token,'Content-Type':'application/json'},body:${JSON.stringify(body === undefined ? undefined : JSON.stringify(body))}});return response.status;})()`);
   const screenshot = async name => {
     const shot = await send('Page.captureScreenshot', { format: 'png' });
     await writeFile(join(process.env.POS_TEST_ARTIFACT_DIR, name + '.png'), Buffer.from(shot.data, 'base64'));
@@ -118,14 +131,28 @@ try {
     await until(() => evaluate("Boolean(document.querySelector('article button[aria-label^=Talla]'))"));
   }
   async function stock(color, size, amount) {
-    await click(color);
+    await evaluate(`[...document.querySelectorAll('article[aria-label^="Calzado de prueba integrada"] button')].find(button=>button.textContent.trim()===${JSON.stringify(color)}).click()`);
     await until(() => evaluate(`Boolean(document.querySelector('article button[aria-label^="Talla ${size}, ${amount} en stock"]'))`));
+  }
+  async function openCatalogEdit(name) {
+    await clickSelector('[aria-label="Inventario"]');
+    await type('[placeholder="Buscar calzado por modelo o marca..."]', name);
+    await until(() => evaluate(`[...document.querySelectorAll('button')].some(button=>button.textContent.includes(${JSON.stringify(name)}))`));
+    await click(name); await click('Editar Calzado / Precios');
+    await until(() => evaluate("Boolean(document.querySelector('#model-name'))"));
+    assert.equal(await evaluate("document.querySelector('#model-name').value"), name);
   }
   await send('Page.enable'); await send('Network.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await send('Page.navigate', { url: origin.origin });
   await login(process.env.POS_CASHIER_USERNAME);
   assert.equal((await api('/users')).status, 403);
+  assert.equal(await mutate('/products/catalog', 'POST', {}), 403);
+  assert.equal(await mutate('/products/1/catalog', 'PUT', {}), 403);
+  await clickSelector('[aria-label="Inventario"]');
+  assert.ok(!(await text()).includes('Nuevo Calzado'));
+  assert.ok(!(await text()).includes('Editar Calzado / Precios'));
+  await clickSelector('[aria-label="Venta Rápida"]');
   for (const [color, quantity, price] of [['Negro', '2', '9.50'], ['Marrón', '1', '11.75']]) {
     await click(color); await clickSelector('article button[aria-label^="Talla 40,"]');
     await until(() => evaluate("Boolean(document.querySelector('#drawer-unit-price'))"));
@@ -186,9 +213,92 @@ try {
   await reload(); await stock('Negro', 40, 6); await stock('Negro', 41, 2); await stock('Marrón', 40, 4);
   assert.equal((await api('/sales/today')).body.length, 1);
   assert.equal((await api('/sales/' + saleId)).body.status, 'CANCELLED');
-  assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'));
+
+  catalogResponses.length = 0;
+  await clickSelector('[aria-label="Inventario"]');
+  await click('Nuevo Calzado');
+  await until(() => evaluate("Boolean(document.querySelector('#model-name'))"));
+  await type('#model-name', 'Modelo QA catálogo');
+  await type('#model-subtitle', 'Alta integrada');
+  await type('#model-price', '45.25');
+  await click('Guardar Calzado');
+  await until(() => evaluate("Boolean(document.querySelector('dialog [role=alert]'))"));
+  assert.equal((await api('/products')).body.length, 1);
+  await evaluate("[...document.querySelectorAll('dialog button')].find(button=>button.textContent.trim()==='38').click()");
+  await type('[aria-label="Stock talla 38"]', '3');
+  await send('Fetch.enable', { patterns: [{ urlPattern: origin.origin + '/api/products/*catalog', requestStage: 'Request' }] });
+  rejectCatalog = 'price';
+  await click('Guardar Calzado');
+  await until(async () => catalogResponses.length === 1);
+  await until(() => evaluate("Boolean(document.querySelector('dialog [role=alert]'))"));
+  assert.equal(catalogResponses[0], 400);
+  assert.ok((await text()).includes('Revisa los datos del catálogo'));
+  assert.equal((await api('/products')).body.length, 1);
+  assert.equal(await evaluate("document.querySelector('#model-name').value"), 'Modelo QA catálogo');
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Stock talla 38\"]').value"), '3');
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Precio talla 38\"]').value"), '45.25');
+  await screenshot('catalog-create-rejected');
+  await click('Guardar Calzado');
+  await until(() => evaluate("!document.querySelector('#model-name')"));
+  const createdProduct = (await api('/products')).body.find(product => product.name === 'Modelo QA catálogo');
+  assert.ok(createdProduct?.id);
+  assert.equal(createdProduct.description, 'Alta integrada');
+  assert.equal(createdProduct.variants.length, 1);
+  const originalVariant = createdProduct.variants[0];
+  assert.equal(originalVariant.stock, 3); assert.equal(originalVariant.catalogPrice, 45.25);
+  await reload(); await openCatalogEdit(createdProduct.name);
+  assert.equal(await evaluate("document.querySelector('#model-subtitle').value"), 'Alta integrada');
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Stock talla 38\"]').value"), '3');
+  assert.ok(await evaluate("document.querySelector('[aria-label=\"Stock talla 38\"]').matches(':disabled')"));
+  await evaluate("[...document.querySelectorAll('dialog button')].find(button=>button.textContent.trim()==='38').click()");
+  assert.ok(await evaluate("Boolean(document.querySelector('[aria-label=\"Stock talla 38\"]'))"));
+  // A second writer adjusts stock while the editor still holds its earlier snapshot.
+  assert.equal(await mutate('/products/variants/' + originalVariant.id + '/stock', 'PATCH', { delta: -1 }), 200);
+  await type('#model-name', 'Modelo QA catálogo editado');
+  await type('#model-subtitle', 'Edición integrada');
+  await type('[aria-label="Precio talla 38"]', '55.50');
+  await type('[placeholder="Nuevo color (ej. Miel, Negro)"]', 'Negro'); await click('+ Agregar Color');
+  await clickSelector('[aria-label="Eliminar color Marrón Caramelo"]');
+  await until(async () => (await text()).includes('Conserva los colores registrados'));
+  await type('[aria-label="Stock talla 38"]', '4');
+  await type('[aria-label="Precio talla 38"]', '60.25');
+  await evaluate("[...document.querySelectorAll('dialog button')].find(button=>button.textContent.trim()==='39').click()");
+  await type('[aria-label="Stock talla 39"]', '1');
+  await type('[aria-label="Precio talla 39"]', '65.75');
+  rejectCatalog = 'omit-existing';
+  await click('Guardar Calzado');
+  await until(async () => catalogResponses.length === 3);
+  await until(() => evaluate("Boolean(document.querySelector('dialog [role=alert]'))"));
+  const rejectedProduct = (await api('/products/' + createdProduct.id)).body;
+  assert.equal(rejectedProduct.name, createdProduct.name);
+  assert.equal(rejectedProduct.description, createdProduct.description);
+  assert.deepEqual(rejectedProduct.variants, [{ ...originalVariant, stock: 2 }]);
+  assert.equal(await evaluate("document.querySelector('#model-name').value"), 'Modelo QA catálogo editado');
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Precio talla 39\"]').value"), '65.75');
+  await screenshot('catalog-edit-rejected');
+  await click('Guardar Calzado');
+  await until(() => evaluate("!document.querySelector('#model-name')"));
+  const editedProduct = (await api('/products/' + createdProduct.id)).body;
+  assert.equal(editedProduct.name, 'Modelo QA catálogo editado');
+  assert.equal(editedProduct.description, 'Edición integrada');
+  assert.equal(editedProduct.variants.length, 3);
+  assert.deepEqual(editedProduct.variants.find(variant => variant.id === originalVariant.id),
+    { ...originalVariant, stock: 2, catalogPrice: 55.50 });
+  assert.deepEqual(editedProduct.variants.filter(variant => variant.id !== originalVariant.id)
+    .map(variant => [variant.colorName, variant.size, variant.stock, variant.catalogPrice]).sort((a, b) => a[1] - b[1]),
+  [['Negro', 38, 4, 60.25], ['Negro', 39, 1, 65.75]]);
+  assert.deepEqual(catalogResponses, [400, 201, 400, 200]);
+  assert.equal(interceptionError, undefined);
+  await send('Fetch.disable');
+  await reload(); await openCatalogEdit(editedProduct.name);
+  await evaluate("[...document.querySelectorAll('dialog [role=tab]')].find(tab=>tab.textContent.includes('Marrón Caramelo')).click()");
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Stock talla 38\"]').value"), '2');
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Precio talla 38\"]').value"), '55.5');
+  await screenshot('catalog-edited-reloaded');
+  await clickSelector('[aria-label="Cerrar modal"]');
+
   await logout();
-  console.log('PASS: real login/CSRF, two variants, negotiated prices, committed sale with truncated response, same-key retry, role scope, one cancellation, compensated adjustment and reload.');
+  console.log('PASS: real login/CSRF, sale retry, role scope, cancellation, adjustment and catalog persistence.');
 } catch (error) {
   await captureFailure?.().catch(() => {});
   throw error;

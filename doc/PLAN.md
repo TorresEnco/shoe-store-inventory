@@ -1,6 +1,6 @@
 # 📋 MASTER PROJECT PLAN: COMERCIAL TORRES
 
-> Plan de alcance y seguimiento, actualizado el 1 de diciembre de 2026 contra el código y la evidencia registrada. `[x]` indica que el alcance del paso está implementado y tiene evidencia de verificación; `[ ]` indica trabajo pendiente. Completar los pasos de desarrollo no acredita la preparación para producción: los cierres pendientes figuran en la sección 5. Consulta el [backlog técnico](AUDIT_REMEDIATION.md), los [requisitos vigentes](rup/requisitos/REQUISITOS.md) y la [evidencia de pruebas](rup/pruebas/PRUEBAS.md). Para navegar por toda la documentación, usa el [índice](README.md).
+> Plan de alcance y seguimiento, actualizado el 4 de diciembre de 2026 contra el código y la evidencia registrada. `[x]` indica que el alcance del paso está implementado y tiene evidencia de verificación; `[ ]` indica trabajo pendiente. Completar los pasos de desarrollo no acredita la preparación para producción: los cierres pendientes figuran en la sección 5. Consulta el [backlog técnico](AUDIT_REMEDIATION.md), los [requisitos vigentes](rup/requisitos/REQUISITOS.md) y la [evidencia de pruebas](rup/pruebas/PRUEBAS.md). Para navegar por toda la documentación, usa el [índice](README.md).
 
 ## 1. Business & Domain Overview
 - **Store Name:** "Comercial Torres" (Peruvian retail shoe store).
@@ -90,13 +90,13 @@ Evidencia de los pasos 9–13: [configuración y aprovisionamiento](rup/pruebas/
 - [x] Step 14: Connect React frontend fetch services to Spring Boot REST endpoints.
 - [x] Step 15: End-to-end testing of real sale flow and stock updates.
 
-Evidencia: [integración observada](rup/implementacion/IMPLEMENTACION.md#integración-observada) y [recorrido real de caja](rup/pruebas/PRUEBAS.md#qa-01--recorrido-integrado-de-caja), que cubre venta, reintento sin duplicados, historial por empleado, anulación única y ajuste con recarga. Ampliar la automatización de catálogo sigue pendiente en el paso 16; QA-01 no se considera cerrado.
+Evidencia: [integración observada](rup/implementacion/IMPLEMENTACION.md#integración-observada) y [recorrido real de caja](rup/pruebas/PRUEBAS.md#qa-01--recorrido-integrado-de-caja), que cubre venta, reintento sin duplicados, historial por empleado, anulación única y ajuste con recarga. La [ampliación de catálogo del paso 16](rup/pruebas/PRUEBAS.md#qa-01--recorrido-integrado-de-catálogo) también está verificada; las comprobaciones de dispositivo y destino mantienen sus pasos abiertos.
 
 ## 5. Cierres pendientes
 
 Estos pasos recogen los pendientes ya identificados en el backlog. Las casillas se marcan al completar su alcance y registrar la evidencia; no basta con implementar una parte ni con omitir una prueba por falta de entorno.
 
-- [ ] Step 16: Ampliar el recorrido automatizado integrado al alta y edición de catálogo, con recarga, preservación de variantes y stock, y fallos de escritura adicionales. [QA-01 y POS-01](AUDIT_REMEDIATION.md#qa-01--medium--in_progress--transversal--media).
+- [x] Step 16: Ampliar el recorrido automatizado integrado al alta y edición de catálogo, con recarga, preservación de variantes y stock, y fallos de escritura adicionales. [Evidencia QA-01 y POS-01](rup/pruebas/PRUEBAS.md#qa-01--recorrido-integrado-de-catálogo).
 - [ ] Step 17: Habilitar Yape/Plin con QR y destino reales verificados, confirmación de recepción y pruebas del flujo acordado. Requiere información del comercio. [POS-02](AUDIT_REMEDIATION.md#pos-02--high--in_progress--p5b--media).
 - [ ] Step 18: Comprobar el flujo en teléfono físico y con lector de pantalla, incluidos diálogos, teclado, sesión y recarga. [UX-01](AUDIT_REMEDIATION.md#ux-01--medium--fixed--p6--baja) y [SEC-01](AUDIT_REMEDIATION.md#sec-01--critical--in_progress--p1--media).
 - [ ] Step 19: Confirmar acceso del administrador operativo y coordinar la desactivación autorizada de cuentas de demostración y la rotación de credenciales PostgreSQL en el destino. [SEC-02](AUDIT_REMEDIATION.md#sec-02--high--fixed--p5a--media).

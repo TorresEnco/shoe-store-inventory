@@ -193,7 +193,8 @@ class SessionSecurityTests {
         clearInvocations(products);
         mvc.perform(put("/api/products/1/catalog").session(session).header("X-CSRF-TOKEN", csrf(session))
                 .contentType("application/json").content(payload.replace("\"catalogPrice\":45", "\"catalogPrice\":0")))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Revisa los datos del catálogo: completa el modelo, marca, categoría y variantes con stock válido y precios positivos de hasta dos decimales."));
         verifyNoInteractions(products);
     }
 

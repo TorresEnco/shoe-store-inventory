@@ -6,6 +6,8 @@ import com.shoestore.inventory.product.infrastructure.adapters.in.web.dto.SaveCa
 import com.shoestore.inventory.product.infrastructure.adapters.in.web.dto.ProductResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -26,6 +28,12 @@ public class CatalogController {
     @PutMapping("/{id}/catalog")
     public ProductResponse update(@PathVariable Long id, @Valid @RequestBody SaveCatalogRequest request) {
         return ProductResponse.from(catalog.saveCatalog(toDomain(id, request)));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ProblemDetail invalidRequest() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "Revisa los datos del catálogo: completa el modelo, marca, categoría y variantes con stock válido y precios positivos de hasta dos decimales.");
     }
 
     private Product toDomain(Long id, SaveCatalogRequest request) {

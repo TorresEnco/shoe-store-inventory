@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "POS_TEST_JDBC_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/postgres")
 class PosBrowserTests {
     @Test
-    void browserSaleRetryCancellationAndCompensatedAdjustmentPersist() throws Exception {
+    void browserSaleAndCatalogChangesPersistAfterRetriesAndRejectedWrites() throws Exception {
         Path frontend = Path.of("../frontend").toAbsolutePath().normalize();
         assertTrue(Files.isRegularFile(frontend.resolve("dist/index.html")), "Ejecuta npm run build en frontend antes de esta prueba.");
         String url = System.getenv("POS_TEST_JDBC_URL");
@@ -54,6 +54,9 @@ class PosBrowserTests {
                     insert into product_variants (id, product_id, color_id, size, catalog_price, stock)
                     values (77, 1, 1, 40, 10, 5), (78, 1, 2, 40, 12, 4), (79, 1, 1, 41, 11, 3)
                     """);
+            jdbc.execute("alter table products alter column id restart with 2");
+            jdbc.execute("alter table colors alter column id restart with 3");
+            jdbc.execute("alter table product_variants alter column id restart with 80");
             Path artifacts = Path.of("target/pos-browser").toAbsolutePath();
             Files.createDirectories(artifacts);
             var command = new ProcessBuilder("node", "tests/live-pos-browser.mjs",
@@ -85,8 +88,22 @@ class PosBrowserTests {
             assertEquals(List.of(2, 1), jdbc.queryForList("select quantity from sale_items order by variant_id", Integer.class));
             assertEquals(List.of(new BigDecimal("19.00"), new BigDecimal("11.75")),
                     jdbc.queryForList("select subtotal from sale_items order by variant_id", BigDecimal.class));
-            assertEquals(List.of(6, 4, 2), jdbc.queryForList("select stock from product_variants order by id", Integer.class));
+            assertEquals(List.of(6, 4, 2), jdbc.queryForList("select stock from product_variants where product_id = 1 order by id", Integer.class));
             assertEquals(0, jdbc.queryForObject("select count(*) from customers", Integer.class));
+            assertEquals(2, jdbc.queryForObject("select count(*) from products", Integer.class));
+            assertEquals(6, jdbc.queryForObject("select count(*) from product_variants", Integer.class));
+            Long productId = jdbc.queryForObject("select id from products where name = 'Modelo QA catálogo editado'", Long.class);
+            assertNotEquals(1L, productId);
+            assertEquals("Edición integrada", jdbc.queryForObject("select description from products where id = ?", String.class, productId));
+            assertEquals(List.of(80L, 81L, 82L), jdbc.queryForList("select id from product_variants where product_id = ? order by id", Long.class, productId));
+            assertEquals(List.of(38, 38, 39), jdbc.queryForList("select size from product_variants where product_id = ? order by id", Integer.class, productId));
+            assertEquals(List.of(2, 4, 1), jdbc.queryForList("select stock from product_variants where product_id = ? order by id", Integer.class, productId));
+            assertEquals(List.of(new BigDecimal("55.50"), new BigDecimal("60.25"), new BigDecimal("65.75")),
+                    jdbc.queryForList("select catalog_price from product_variants where product_id = ? order by id", BigDecimal.class, productId));
+            assertEquals(List.of("Marrón Caramelo", "Negro", "Negro"), jdbc.queryForList("""
+                    select c.name from product_variants v join colors c on c.id = v.color_id
+                    where v.product_id = ? order by v.id
+                    """, String.class, productId));
         }
     }
 }

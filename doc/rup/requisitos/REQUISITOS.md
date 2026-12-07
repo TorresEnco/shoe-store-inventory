@@ -28,7 +28,7 @@ Recibir o ajustar stock por modelo, color y talla. Presentar los cambios y un re
 
 Registrar calzado y sus variantes por color y talla. Editar los datos de catálogo previstos, incluidos nombre, precios y colores. **Criterio:** los datos confirmados se reflejan en una consulta posterior del catálogo. [PLAN.md, alta y edición de calzado](../../PLAN.md)
 
-El alta y la edición requieren ADMIN. Admiten nombre, descripción, marca, categoría, estado y precios positivos de hasta dos decimales, además de nuevas variantes. Las variantes registradas conservan su identificador, color y talla para preservar el historial. Sus existencias se cambian en el ajuste dedicado. Una edición conserva el stock actual aunque el formulario tenga un saldo antiguo. Los errores mantienen el formulario disponible para corregirlo.
+El alta y la edición requieren ADMIN. Admiten nombre, descripción, marca, categoría, estado y precios positivos de hasta dos decimales, además de nuevas variantes. Las variantes registradas conservan su identificador, color y talla para preservar el historial. Sus existencias se cambian en el ajuste dedicado. Una edición conserva el stock actual aunque el formulario tenga un saldo antiguo. Los errores mantienen el formulario disponible para corregirlo. La validación de datos del catálogo devuelve HTTP 400 con un mensaje accionable en español, sin detalles internos; HTTP 403 corresponde al rechazo de permisos.
 
 ### RF-04 Rotación de inventario
 
