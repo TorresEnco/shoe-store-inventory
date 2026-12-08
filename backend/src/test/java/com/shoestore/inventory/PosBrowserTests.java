@@ -79,16 +79,23 @@ class PosBrowserTests {
                 if (browser.isAlive()) browser.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
             }
             // JDBC reads outside the application transaction verify committed state.
-            assertEquals(1, jdbc.queryForObject("select count(*) from sales", Integer.class));
-            assertEquals(1, jdbc.queryForObject("select count(*) from sale_idempotency", Integer.class));
-            assertEquals("CANCELLED", jdbc.queryForObject("select status from sales", String.class));
-            assertEquals(101L, jdbc.queryForObject("select user_id from sales", Long.class));
-            assertEquals(0, new BigDecimal("30.75").compareTo(jdbc.queryForObject("select total from sales", BigDecimal.class)));
-            assertEquals(List.of(77L, 78L), jdbc.queryForList("select variant_id from sale_items order by variant_id", Long.class));
-            assertEquals(List.of(2, 1), jdbc.queryForList("select quantity from sale_items order by variant_id", Integer.class));
+            assertEquals(2, jdbc.queryForObject("select count(*) from sales", Integer.class));
+            assertEquals(2, jdbc.queryForObject("select count(*) from sale_idempotency", Integer.class));
+            Long cashId = jdbc.queryForObject("select id from sales where payment_type = 'CASH'", Long.class);
+            assertEquals("CANCELLED", jdbc.queryForObject("select status from sales where id = ?", String.class, cashId));
+            assertEquals(101L, jdbc.queryForObject("select user_id from sales where id = ?", Long.class, cashId));
+            assertEquals(0, new BigDecimal("30.75").compareTo(jdbc.queryForObject("select total from sales where id = ?", BigDecimal.class, cashId)));
+            assertEquals(List.of(77L, 78L), jdbc.queryForList("select variant_id from sale_items where sale_id = ? order by variant_id", Long.class, cashId));
+            assertEquals(List.of(2, 1), jdbc.queryForList("select quantity from sale_items where sale_id = ? order by variant_id", Integer.class, cashId));
             assertEquals(List.of(new BigDecimal("19.00"), new BigDecimal("11.75")),
-                    jdbc.queryForList("select subtotal from sale_items order by variant_id", BigDecimal.class));
-            assertEquals(List.of(6, 4, 2), jdbc.queryForList("select stock from product_variants where product_id = 1 order by id", Integer.class));
+                    jdbc.queryForList("select subtotal from sale_items where sale_id = ? order by variant_id", BigDecimal.class, cashId));
+            Long yapeId = jdbc.queryForObject("select id from sales where payment_type = 'YAPE_PLIN'", Long.class);
+            assertEquals("COMPLETED", jdbc.queryForObject("select status from sales where id = ?", String.class, yapeId));
+            assertEquals(100L, jdbc.queryForObject("select user_id from sales where id = ?", Long.class, yapeId));
+            assertEquals(new BigDecimal("10.00"), jdbc.queryForObject("select total from sales where id = ?", BigDecimal.class, yapeId));
+            assertEquals(List.of(77L), jdbc.queryForList("select variant_id from sale_items where sale_id = ?", Long.class, yapeId));
+            assertEquals(List.of(1), jdbc.queryForList("select quantity from sale_items where sale_id = ?", Integer.class, yapeId));
+            assertEquals(List.of(5, 4, 2), jdbc.queryForList("select stock from product_variants where product_id = 1 order by id", Integer.class));
             assertEquals(0, jdbc.queryForObject("select count(*) from customers", Integer.class));
             assertEquals(2, jdbc.queryForObject("select count(*) from products", Integer.class));
             assertEquals(6, jdbc.queryForObject("select count(*) from product_variants", Integer.class));

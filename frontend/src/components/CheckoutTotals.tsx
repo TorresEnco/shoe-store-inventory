@@ -16,7 +16,7 @@ export default function CheckoutTotals({ totalPairs, totalPrice }: CheckoutTotal
         <span>{totalPairs} {totalPairs === 1 ? 'par' : 'pares'}</span>
         <span>Resumen del carrito</span>
       </div>
-      <div className="pt-2 border-t border-stone-100 flex justify-between items-baseline">
+      <div className="pt-2 border-t border-stone-100 flex flex-wrap justify-between items-baseline gap-2">
         <div>
           <p className="text-xs font-bold text-stone-700">TOTAL A COBRAR</p>
           <p className="text-[11px] text-stone-600">No emite comprobante electrónico</p>

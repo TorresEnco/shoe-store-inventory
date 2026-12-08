@@ -60,7 +60,7 @@
 - [x] Step 2: POS Shoe Catalog & Category Filtering (`ShoeCard.tsx`, `PosView.tsx`)
 - [x] Step 3: Quantity Drawer with Editable Negotiated Price (`QuantityDrawer.tsx`)
 - [x] Step 4: Floating Cart Bar & Checkout Modal with Yape/Plin QR (`CheckoutModal.tsx`)
-  - QR de muestra y cobro en efectivo verificados. La activación real de Yape/Plin corresponde al paso 17.
+  - QR de muestra y cobro en efectivo verificados. La activación de Yape corresponde al paso 17.
 - [x] Step 5: Ajuste de Existencias View (`InventoryView.tsx`)
   - Model & Color selector.
   - Delta indicators (`+2 nuevos pares`, `vuelve a stock`, `sin variación`).
@@ -97,7 +97,7 @@ Evidencia: [integración observada](rup/implementacion/IMPLEMENTACION.md#integra
 Estos pasos recogen los pendientes ya identificados en el backlog. Las casillas se marcan al completar su alcance y registrar la evidencia; no basta con implementar una parte ni con omitir una prueba por falta de entorno.
 
 - [x] Step 16: Ampliar el recorrido automatizado integrado al alta y edición de catálogo, con recarga, preservación de variantes y stock, y fallos de escritura adicionales. [Evidencia QA-01 y POS-01](rup/pruebas/PRUEBAS.md#qa-01--recorrido-integrado-de-catálogo).
-- [ ] Step 17: Habilitar Yape/Plin con QR y destino reales verificados, confirmación de recepción y pruebas del flujo acordado. Requiere información del comercio. [POS-02](AUDIT_REMEDIATION.md#pos-02--high--in_progress--p5b--media).
+- [x] Step 17: Habilitar Yape como único medio por QR, con el QR del comercio comprobado por el responsable y confirmación manual de recepción. El recorrido integrado verificó bloqueo, rechazo y reintento sin duplicados. [POS-02](AUDIT_REMEDIATION.md#pos-02--high--verified--p5b--media) · [Evidencia](rup/pruebas/PRUEBAS.md#pos-02--yape-con-confirmación-manual).
 - [ ] Step 18: Comprobar el flujo en teléfono físico y con lector de pantalla, incluidos diálogos, teclado, sesión y recarga. [UX-01](AUDIT_REMEDIATION.md#ux-01--medium--fixed--p6--baja) y [SEC-01](AUDIT_REMEDIATION.md#sec-01--critical--in_progress--p1--media).
 - [ ] Step 19: Confirmar acceso del administrador operativo y coordinar la desactivación autorizada de cuentas de demostración y la rotación de credenciales PostgreSQL en el destino. [SEC-02](AUDIT_REMEDIATION.md#sec-02--high--fixed--p5a--media).
 - [ ] Step 20: Confirmar la zona horaria de origen de los timestamps históricos y documentar el resultado; cualquier conciliación necesaria requiere respaldo y autorización. [HIST-01](AUDIT_REMEDIATION.md#hist-01--medium--fixed--p7a--baja).

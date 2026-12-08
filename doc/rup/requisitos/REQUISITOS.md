@@ -10,9 +10,9 @@ Los identificadores de este documento se asignan a requisitos ya descritos en el
 
 Cada línea identifica una variante por color y talla, conserva su precio negociado y descuenta sus existencias. Dos colores de la misma talla permanecen como líneas independientes. Los productos inactivos quedan excluidos de ventas nuevas.
 
-Registrar una venta desde el POS móvil seleccionando la variante y la cantidad. Conservar el precio negociado por línea y el medio de pago admitido, efectivo o Yape/Plin. Mostrar «Público General» cuando falta el cliente. **Criterio:** la venta guardada contiene las líneas, precios, cantidades y medio seleccionados, con el total correspondiente. [PLAN.md, operaciones y contrato de venta](../../PLAN.md)
+Registrar una venta desde el POS móvil seleccionando la variante y la cantidad. Conservar el precio negociado por línea y el medio de pago admitido, efectivo o Yape. Mostrar «Público General» cuando falta el cliente. **Criterio:** la venta guardada contiene las líneas, precios, cantidades y medio seleccionados, con el total correspondiente. [PLAN.md, operaciones y contrato de venta](../../PLAN.md)
 
-Hasta verificar el destino de Yape/Plin y definir la confirmación de recepción, el POS solo permite cobrar en efectivo. El QR de Yape/Plin queda identificado como muestra visual. [POS-02](../../AUDIT_REMEDIATION.md#pos-02--high--in_progress--p5b--media)
+El POS permite efectivo y Yape con el QR del comercio cuya lectura confirmó el responsable. Para Yape muestra titular e importe y exige marcar «He verificado la recepción del pago» antes de enviar la venta. La imagen debe cargar para habilitar esa confirmación; un fallo visible mantiene disponible efectivo. Mostrar el QR no verifica una transferencia. La comprobación es manual en Yape y la casilla es una condición de la interfaz, sin integración bancaria ni constancia independiente de recepción en el servidor. Cambiar de medio, cerrar el cobro o retirar una línea invalida la confirmación. Ante resultado desconocido, medio, confirmación y carrito quedan bloqueados y el reintento conserva clave y contenido. La API guarda el medio existente `YAPE_PLIN`; El comercio acordó ofrecer únicamente Yape como medio por QR. [POS-02](../../AUDIT_REMEDIATION.md#pos-02--high--verified--p5b--media)
 
 Antes del cobro, mostrar el total del carrito sin calcular ni anunciar un desglose fiscal no provisto por la API. Tras la confirmación, mostrar un «Resumen de venta» con el identificador, estado, pares, medio de pago y total recibidos del servidor; no presentarlo como boleta electrónica ni comprobante de pago. Compartir por WhatsApp solo se ofrece desde ese resultado, mediante una acción explícita del cajero, con el mismo importe y estado. Una respuesta incompleta o con importes inconsistentes conserva el carrito y la clave para reintentar; una venta ya anulada se identifica como tal. **Criterio:** el resumen visible y el texto para compartir coinciden con la respuesta validada de la venta, incluso al recuperar un resultado por reintento. [UX-02](../../AUDIT_REMEDIATION.md#ux-02--low--verified--p7b--baja)
 
@@ -71,5 +71,5 @@ La secuencia prevista para **RF-01** es que el cajero seleccione variante y cant
 ## Pendiente de validación
 
 - Para la trazabilidad persistente de ajustes manuales, validar cómo conservar responsable, saldo anterior, saldo nuevo y motivo opcional. Cualquier ampliación de esquema requiere aprobación.
-- Queda por definir la confirmación de transferencias Yape/Plin. [POS-02](../../AUDIT_REMEDIATION.md)
+- Yape es el medio por QR acordado y usa confirmación manual de recepción por el cajero. [POS-02](../../AUDIT_REMEDIATION.md)
 Las reglas de ABC y liquidación de RF-04 fueron confirmadas el 26 de noviembre de 2026.

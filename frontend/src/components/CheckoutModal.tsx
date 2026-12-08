@@ -1,9 +1,9 @@
 import SheetDialog from './SheetDialog';
-// Mobile checkout with cash payment and a locked retry state for unknown outcomes.
+// Cash and manually verified Yape payments keep unknown outcomes locked for retry.
 
 import { useRef, useState } from 'react';
 import type { CartItem } from '../types/cart';
-import { processSale, SaleRejectedError, ApiTransportError, type ApiSale } from '../services/api';
+import { processSale, SaleRejectedError, ApiTransportError, type ApiSale, type PaymentType } from '../services/api';
 import CheckoutYapeSection from './CheckoutYapeSection';
 import CheckoutItemList from './CheckoutItemList';
 import CheckoutTotals from './CheckoutTotals';
@@ -29,6 +29,8 @@ export default function CheckoutModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasPendingSale, setHasPendingSale] = useState(false);
+  const [paymentType, setPaymentType] = useState<PaymentType>('CASH');
+  const [paymentReceived, setPaymentReceived] = useState(false);
   const pendingKey = useRef<string | null>(null);
   const submitting = useRef(false);
 
@@ -38,9 +40,11 @@ export default function CheckoutModal({
   const totalPrice = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   const customerReady = customer.mode === 'general' || (customer.mode === 'existing' ? Boolean(customer.customerId) : Boolean(customer.customerName.trim()));
+  const paymentReady = paymentType === 'CASH' || paymentReceived;
+  const closeCheckout = () => { setPaymentReceived(false); setPaymentType('CASH'); onClose(); };
 
   const handleFinishSale = async () => {
-    if (submitting.current || cart.length === 0 || !customerReady) return;
+    if (submitting.current || cart.length === 0 || !customerReady || !paymentReady) return;
 
     const customerFields = customer.mode === 'existing' ? { customerId: customer.customerId }
       : customer.mode === 'new' ? { customerName: customer.customerName.trim(), customerPhone: customer.customerPhone.trim() }
@@ -54,7 +58,7 @@ export default function CheckoutModal({
       setErrorMessage(null);
       const sale = await processSale({
         ...customerFields,
-        paymentType: 'CASH',
+        paymentType,
         items: cart.map((item) => ({
           variantId: item.variantId,
           unitPrice: item.unitPrice,
@@ -63,6 +67,8 @@ export default function CheckoutModal({
       }, pendingKey.current);
       pendingKey.current = null;
       setHasPendingSale(false);
+      setPaymentReceived(false);
+      setPaymentType('CASH');
       setCustomer({ mode: 'general', customerName: '', customerPhone: '' });
       onConfirmSale(sale);
     } catch (cause) {
@@ -81,10 +87,10 @@ export default function CheckoutModal({
   };
 
   return (
-    <SheetDialog label="Cobro y pago" onClose={onClose} locked={hasPendingSale}>
+    <SheetDialog label="Cobro y pago" onClose={closeCheckout} locked={hasPendingSale}>
       <div className="max-w-md mx-auto w-full h-[92vh] bg-cream rounded-t-3xl flex flex-col overflow-hidden shadow-2xl">
         {/* TOP: Fixed header */}
-        <CheckoutHeader locked={hasPendingSale} onClose={onClose} />
+        <CheckoutHeader locked={hasPendingSale} onClose={closeCheckout} />
 
         {/* MIDDLE: Scrollable body area */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
@@ -102,15 +108,12 @@ export default function CheckoutModal({
           </div>
 
           <fieldset disabled={hasPendingSale}>
-          <CheckoutItemList cart={cart} onRemoveItem={onRemoveItem} />
+          <CheckoutItemList cart={cart} onRemoveItem={id => { setPaymentReceived(false); onRemoveItem(id); }} />
           <CheckoutTotals totalPairs={totalPairs} totalPrice={totalPrice} />
 
-          <section className="my-4 space-y-2" aria-label="Método de pago">
-            <p className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-800">
-              Pago en efectivo
-            </p>
-            <CheckoutYapeSection />
-          </section>
+          <CheckoutYapeSection paymentType={paymentType} totalPrice={totalPrice} received={paymentReceived}
+            onPaymentChange={payment => { setPaymentType(payment); setPaymentReceived(false); }}
+            onReceivedChange={setPaymentReceived} />
 
           <CheckoutCustomer value={customer} onChange={setCustomer} />
           </fieldset>
@@ -126,7 +129,7 @@ export default function CheckoutModal({
           )}
           <button
             type="button"
-            disabled={cart.length === 0 || isSubmitting || !customerReady}
+            disabled={cart.length === 0 || isSubmitting || !customerReady || !paymentReady}
             onClick={handleFinishSale}
             className="w-full py-3.5 rounded-2xl bg-leather-dark text-white font-bold text-sm shadow-lg transition-all active:scale-98 hover:brightness-110 flex items-center justify-center gap-2 disabled:opacity-50"
           >
@@ -134,7 +137,7 @@ export default function CheckoutModal({
               {isSubmitting
                 ? 'Procesando venta...'
                 : hasPendingSale ? 'Reintentar el mismo cobro'
-                : `Confirmar cobro en efectivo (S/. ${totalPrice.toFixed(2)})`}
+                : `Confirmar cobro ${paymentType === 'CASH' ? 'en efectivo' : 'por Yape'} (S/. ${totalPrice.toFixed(2)})`}
             </span>
             <span>{isSubmitting ? '⏳' : '✓'}</span>
           </button>

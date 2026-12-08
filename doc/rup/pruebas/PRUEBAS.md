@@ -10,9 +10,7 @@ Los casos siguientes describen la aceptación prevista. Su cobertura completa es
 
 ### PV-01 Venta y pago
 
-Confirma para RF-01 que las líneas de variantes, cantidades y precios negociados coinciden con la venta devuelta y persistida. Comprueba cliente opcional y medio de pago. La comprobación de Yape/Plin necesita configuración de prueba y la regla de confirmación acordada.
-
-Mientras Yape/Plin esté pendiente de habilitar, comprueba que el QR esté marcado como muestra y que el POS envíe `CASH` al confirmar el cobro.
+Confirma para RF-01 que las líneas de variantes, cantidades y precios negociados coinciden con la venta devuelta y persistida. Comprueba cliente opcional y medio de pago. Para efectivo, comprueba el registro de `CASH`. Para Yape, verifica que el QR cargue y que el cajero deba confirmar la recepción antes de registrar `YAPE_PLIN`.
 
 ### PV-02 Inventario y catálogo
 
@@ -35,6 +33,12 @@ Confirma para RNF-01 que selección, cobro, errores y regreso al carrito funcion
 Confirma para RNF-02 que dos ventas concurrentes del último par no pueden completarse ambas, que un fallo tardío revierte la operación, que una anulación restituye una sola vez y que un reintento conserva el mismo registro. Releer stock y venta desde otra transacción y comprobar la igualdad entre total y suma de subtotales.
 
 ## Registro de resultados
+
+### Verificación en la sesión administrada Linux
+
+- El 7 de diciembre de 2026, en `feature/yape-manual-payment` sobre `70b398f`, pasaron `npm run build`, `npm run lint` y las 12 pruebas de `node tests/api.test.cjs` con Node 26.14.0. `cmp` confirmó que `dist/payments/yape-estilo-torres.png` coincide byte por byte con el PNG fuente. La lectura del QR sigue respaldada por la comprobación previa del comercio.
+- Con Java 25.0.5.1, `./mvnw -o -B -ntp -Dmaven.repo.local="$cache_temporal" -DargLine="-javaagent:$mockito_jar" test` registró 52 casos, 45 aprobados, 7 omitidos y cero fallos o errores. La caché temporal copiada a `/tmp` evitó el bloqueo de escritura en `~/.m2`. El agente de Mockito 5.23.0 se cargó al arrancar Surefire porque la primera ejecución con la caché temporal falló al intentar adjuntarlo dinámicamente. Ambos ajustes se limitaron a la ejecución y no se cambió el POM.
+- Una prueba de creación de un socket TCP para `127.0.0.1` devolvió `EPERM` bajo el sandbox activo. Quedaron omitidos contexto, caja, concurrencia, clientes, historial, analítica y rendimiento. No se arrancó PostgreSQL ni se usó la base de trabajo. La confirmación manual, el rechazo HTTP 400 y el reintento idempotente conservan la [evidencia integrada previa de Yape](#pos-02--yape-con-confirmación-manual). Para reproducirla se requiere el entorno aislado descrito en [Despliegue](../despliegue/DESPLIEGUE.md#recorrido-integrado-de-caja).
 
 ### Actualización de casillas del plan
 
@@ -199,9 +203,24 @@ Maven offline ejecutó diez pruebas dirigidas en PostgreSQL desechable y MockMvc
 
 ### POS-02 · QR de muestra y cobro en efectivo
 
+- El 4 de diciembre de 2026, el responsable aportó su QR de Yape y confirmó manualmente que funciona la versión adaptada `frontend/public/payments/yape-estilo-torres.png`. El agente verificó por comparación exacta que sus 470.596 píxeles de código coinciden con el recorte del original, sin escala ni recoloración. La comprobación de escaneo procede del usuario; no acredita recepción de un pago ni integración en caja. El POS conserva por ahora el QR de muestra y el cobro en efectivo. El paso 17 sigue pendiente de integración y pruebas del flujo con confirmación manual de recepción.
+
 - En Edge headless con API sintética y viewport de 390 × 844 se seleccionó una talla, se abrió el QR de muestra con la tecla Espacio y se revisó la captura. Abrir la muestra no envió solicitudes de venta. A 320 px y con ampliación al 200 %, se comprobó que el documento no desbordaba horizontalmente.
 - La API sintética recibió `CASH` y la variante, cantidad y precio esperados. Tras un `400`, el cobro conservó el carrito y el siguiente intento generó una clave nueva. Ante una respuesta truncada, el reintento manual reaprovechó la clave y el contenido y mostró la confirmación tras recibir `201`.
 - Pasaron `npm run build` y ESLint sobre los dos componentes modificados. `npm run lint` reportó los seis errores de la línea base. Queda pendiente verificar el QR y la recepción de pagos con el destino real del comercio.
+
+### POS-02 · Yape con confirmación manual
+
+- El 8 de diciembre de 2026 se repitió `PosBrowserTests` en Linux con Brave 158.1.100.62 y PostgreSQL 18.7 desechable en loopback. El recorrido de caja y catálogo y las comprobaciones de Yape volvieron a pasar, incluidas las aserciones JDBC de venta única y stock final. Pasaron `npm run build`, `npm run lint` y `node --test --experimental-test-isolation=none tests/api.test.cjs` (12/12). `cmp` confirmó que el PNG del bundle coincide con el del repositorio.
+- Se ejecutó `bash mvnw -o -B -ntp test` con solo `POS_TEST_JDBC_URL`, `POS_BROWSER_PATH=/usr/bin/brave`, una copia temporal de la caché Maven y Mockito como `-javaagent` en `argLine`. El intento inicial en sandbox falló por el bloqueo de la caché, y con la copia temporal falló la carga dinámica del agente. La repetición autorizada para loopback terminó con 46 pruebas aprobadas y seis integraciones omitidas. PostgreSQL se extrajo de paquetes con firma verificada a un directorio temporal y quedó detenido al terminar. Los artefactos están en `backend/target/pos-browser/` y el log de Maven en `/tmp/torres-pos.wfG4Umri/maven.log`. Esta ejecución cubrió el navegador automatizado. El teléfono físico y lector de pantalla siguen pendientes.
+
+- El 4 de diciembre de 2026, en `feature/yape-manual-payment`, se habilitó Yape con el QR real comprobado por el responsable. La interfaz muestra titular e importe y exige confirmar manualmente la recepción. No se alteró el contrato backend: el medio guardado sigue siendo `YAPE_PLIN`. La casilla es una condición de la interfaz; no representa validación bancaria ni evidencia independiente de recepción en el servidor. Plin no se ofrece.
+- El recorrido `PosBrowserTests` / `live-pos-browser.mjs` usa bundle real, Edge headless a 390 × 844, Spring y PostgreSQL 18.1 desechable con migraciones 000–002. Primero repite íntegros caja y catálogo. Para Yape bloquea la carga de la imagen y comprueba error visible, casilla deshabilitada y ausencia de nuevos POST de venta. Tras recuperar la imagen, el cobro sigue deshabilitado hasta confirmar la recepción; pulsar el botón deshabilitado no envía nada.
+- Espacio activa la casilla con foco. Cambiar de Yape a efectivo y volver borra la confirmación. Cerrar y reabrir reinicia el medio a efectivo y exige confirmar otra vez Yape. Tab y Mayús+Tab contienen el foco; Escape durante un cobro pendiente no cierra el diálogo. A 320 px y texto al 200 %, el documento, diálogo y fieldsets no desbordan horizontalmente. La inspección inicial descubrió desbordamiento del resumen previo de artículos; se permitió redistribuir líneas e importes. Se inspeccionaron capturas del QR, vista estrecha y resumen persistido.
+- CDP altera una solicitud de venta para enviar cantidad cero: el servidor real responde 400, conserva una sola venta previa y la interfaz mantiene el medio y formulario. El siguiente intento utiliza otra clave y se confirma en PostgreSQL; CDP trunca exclusivamente su respuesta 201. El reintento conserva exactamente clave y cuerpo (`YAPE_PLIN`), devuelve el mismo identificador y mantiene el stock de la variante 77 en 5. Tras recargar, API e interfaz conservan medio y stock.
+- JDBC confirma dos ventas y dos claves de idempotencia en total: la venta previa CASH anulada por S/. 30,75 y una sola YAPE_PLIN completada por S/. 10,00, empleado 100, una línea de variante 77 y cantidad 1. El stock final del producto original es 5 / 4 / 2; catálogo conserva las tres variantes nuevas y saldos 2 / 4 / 1 del paso 16. No se envían mensajes ni se transfiere dinero real.
+- Pasaron `npm.cmd run build` (incluye tipos), `npm.cmd run lint`, `node --test tests/api.test.cjs` (12/12) y `.\mvnw.cmd -o -B -ntp test` con solo `POS_TEST_JDBC_URL`: 52 casos descubiertos, 46 ejecutados, cero fallos y errores, seis omisiones por variables de contexto, concurrencia, clientes, historial, analítica y rendimiento no habilitadas. No se repitieron esas seis integraciones. Las primeras ejecuciones corrigieron selectores de prueba y esperas de color y foco; cada repetición usó un clúster vacío distinto. El log final está en `backend/target/yape-qa-7f6e913e54494242afb780ff4b2bb802/maven.log`, con imágenes y log de Edge en `backend/target/pos-browser/`, ignorados por Git. Se ejecutó fuera del sandbox con autorización por las restricciones de PostgreSQL/Edge. Spring, proxy y navegador cerraron y PostgreSQL quedó detenido.
+- No se tocó la base de trabajo ni se añadieron dependencias o migraciones. Impeccable no pudo cargar su motor no instalado; se usaron sus guías y los componentes existentes. El escaneo real lo comprobó el usuario antes de la integración; no se ha repetido desde el QR renderizado en un teléfono físico ni con lector de pantalla, HTTPS o entorno de destino. Los pasos 18–22 mantienen sus dependencias.
 
 ### UX-01 · Foco y diálogos
 

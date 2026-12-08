@@ -30,7 +30,7 @@ const server = createServer(async (req, res) => {
   try {
     const path = resolve(dist, url.pathname === '/' ? 'index.html' : '.' + url.pathname);
     if (!path.startsWith(resolve(dist) + sep)) { res.writeHead(404); res.end(); return; }
-    res.setHeader('Content-Type', path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html');
+    res.setHeader('Content-Type', path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : path.endsWith('.png') ? 'image/png' : 'text/html');
     res.end(await readFile(path));
   } catch { res.writeHead(404); res.end(); }
 });
@@ -59,6 +59,7 @@ try {
   const saleRequests = [];
   const catalogResponses = [];
   let rejectCatalog;
+  let rejectYape = false;
   let truncated = false;
   let pageLoads = 0;
   let interceptionError;
@@ -78,7 +79,13 @@ try {
     }
     if (reply.method === 'Fetch.requestPaused') {
       const { requestId, responseStatusCode, request } = reply.params;
-      if (request.url.endsWith('/catalog') && rejectCatalog) {
+      if (request.url.endsWith('/api/sales') && rejectYape && !responseStatusCode) {
+        rejectYape = false;
+        const payload = JSON.parse(request.postData);
+        payload.items[0].quantity = 0;
+        void send('Fetch.continueRequest', { requestId, postData: Buffer.from(JSON.stringify(payload)).toString('base64') })
+          .catch(error => { interceptionError = error; });
+      } else if (request.url.endsWith('/catalog') && rejectCatalog) {
         // Send invalid content to the real API; its validation and transaction remain in charge.
         const payload = JSON.parse(request.postData);
         if (rejectCatalog === 'price') payload.variants[0].catalogPrice = 0;
@@ -297,8 +304,93 @@ try {
   await screenshot('catalog-edited-reloaded');
   await clickSelector('[aria-label="Cerrar modal"]');
 
+  await clickSelector('[aria-label="Venta Rápida"]');
+  await evaluate("[...document.querySelectorAll('article[aria-label^=\"Calzado de prueba integrada\"] button')].find(button=>button.textContent.trim()==='Negro').click()");
+  await until(() => evaluate("[...document.querySelectorAll('article[aria-label^=\"Calzado de prueba integrada\"] button')].some(button=>button.textContent.trim()==='Negro' && button.getAttribute('aria-pressed')==='true')"));
+  await clickSelector('article[aria-label^="Calzado de prueba integrada"] button[aria-label^="Talla 40,"]');
+  await until(() => evaluate("Boolean(document.querySelector('#drawer-unit-price'))"));
+  await click('Agregar a la Venta');
+  await until(() => evaluate("!document.querySelector('#drawer-unit-price')"));
+  await click('COBRAR');
+  await until(() => evaluate("Boolean(document.querySelector('input[value=CASH]'))"));
+  assert.ok(await evaluate("document.querySelector('input[value=CASH]').checked"));
+  const finishDisabled = () => evaluate("[...document.querySelectorAll('dialog button')].find(button=>button.textContent.includes('Confirmar cobro')).disabled");
+  const qrPattern = { urlPattern: origin.origin + '/payments/yape-estilo-torres.png', requestStage: 'Request' };
+  await send('Network.setBlockedURLs', { urls: [qrPattern.urlPattern] });
+  await clickSelector('input[value=YAPE_PLIN]');
+  await until(async () => (await text()).includes('No se pudo cargar el QR'));
+  assert.ok(await finishDisabled());
+  assert.ok(await evaluate("document.querySelector('#yape-received').matches(':disabled')"));
+  assert.equal(saleRequests.length, 2);
+  await send('Network.setBlockedURLs', { urls: [] });
+  await clickSelector('input[value=CASH]'); await clickSelector('input[value=YAPE_PLIN]');
+  await until(() => evaluate("document.querySelector('#yape-received') && !document.querySelector('#yape-received').matches(':disabled')"));
+  assert.ok(await finishDisabled());
+  await click('Confirmar cobro');
+  assert.equal(saleRequests.length, 2);
+  assert.ok(await evaluate("document.querySelector('img[alt^=\"QR de Yape\"]').naturalWidth > 0"));
+  await evaluate("document.querySelector('img[alt^=\"QR de Yape\"]').scrollIntoView({block:'start'})");
+  await screenshot('yape-qr');
+  await evaluate("document.querySelector('#yape-received').focus()");
+  for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+  assert.ok(!(await finishDisabled()));
+  await clickSelector('input[value=CASH]'); await clickSelector('input[value=YAPE_PLIN]');
+  await until(() => evaluate("!document.querySelector('#yape-received').matches(':disabled')"));
+  assert.ok(await finishDisabled());
+  await clickSelector('#yape-received');
+  await clickSelector('dialog [aria-label="Volver"]');
+  await click('COBRAR');
+  await until(() => evaluate("Boolean(document.querySelector('input[value=CASH]'))"));
+  assert.ok(await evaluate("document.querySelector('input[value=CASH]').checked"));
+  await clickSelector('input[value=YAPE_PLIN]');
+  await until(() => evaluate("!document.querySelector('#yape-received').matches(':disabled')"));
+  assert.ok(await finishDisabled());
+  await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 844, deviceScaleFactor: 1, mobile: true });
+  await evaluate("document.documentElement.style.fontSize='200%'");
+  assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth && document.querySelector('dialog').scrollWidth <= innerWidth"));
+  assert.ok(await evaluate("[...document.querySelectorAll('dialog fieldset')].every(element=>element.scrollWidth <= element.clientWidth)"));
+  await evaluate("document.querySelector('section[aria-label=\"Método de pago\"]').scrollIntoView({block:'start'})");
+  await screenshot('yape-narrow');
+  await evaluate("document.documentElement.style.fontSize=''");
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await clickSelector('#yape-received');
+  await until(async () => !(await finishDisabled()));
+  await evaluate("document.querySelector('dialog [aria-label=Volver]').focus()");
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 });
+  assert.ok(await evaluate("document.activeElement.textContent.includes('Confirmar cobro')"));
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  assert.equal(await evaluate("document.activeElement.getAttribute('aria-label')"), 'Volver');
+  // A confirmed rejection keeps the form; a committed response loss reuses only its new key.
+  rejectYape = true; truncated = false;
+  await send('Fetch.enable', { patterns: [
+    { urlPattern: origin.origin + '/api/sales', requestStage: 'Request' },
+    { urlPattern: origin.origin + '/api/sales', requestStage: 'Response' },
+  ] });
+  await click('Confirmar cobro');
+  await until(() => evaluate("Boolean(document.querySelector('dialog [role=alert]'))"));
+  assert.equal((await api('/sales/today')).body.length, 1);
+  assert.ok(await evaluate("document.querySelector('input[value=YAPE_PLIN]').checked && document.querySelector('#yape-received').checked"));
+  await click('Confirmar cobro');
+  await until(async () => (await text()).includes('Reintentar el mismo cobro'));
+  assert.ok(await evaluate("document.querySelector('input[value=CASH]').matches(':disabled') && document.querySelector('#yape-received').matches(':disabled')"));
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  assert.ok(await evaluate("Boolean(document.querySelector('dialog[open][aria-label=\"Cobro y pago\"]'))"));
+  const yapeSale = (await api('/sales/today')).body.find(sale => sale.paymentType === 'YAPE_PLIN');
+  assert.equal(yapeSale.total, 10);
+  assert.equal((await api('/products/1')).body.variants.find(variant => variant.id === 77).stock, 5);
+  await click('Reintentar el mismo cobro');
+  await until(async () => (await text()).includes('Resumen de venta #' + yapeSale.id));
+  assert.equal(saleRequests.length, 5);
+  assert.notEqual(saleRequests[2].key, saleRequests[3].key);
+  assert.deepEqual(saleRequests[3], saleRequests[4]);
+  assert.equal(JSON.parse(saleRequests[3].body).paymentType, 'YAPE_PLIN');
+  assert.equal(interceptionError, undefined);
+  await screenshot('yape-confirmed'); await click('Volver a Venta Rápida');
+  await reload(); await stock('Negro', 40, 5);
+  assert.equal((await api('/sales/' + yapeSale.id)).body.paymentType, 'YAPE_PLIN');
+  assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'));
   await logout();
-  console.log('PASS: real login/CSRF, sale retry, role scope, cancellation, adjustment and catalog persistence.');
+  console.log('PASS: real login/CSRF, sale retry, role scope, cancellation, adjustment and catalog persistence; Yape QR load failure, manual receipt, keyboard, rejected sale, same-key retry, persisted payment and stock after reload.');
 } catch (error) {
   await captureFailure?.().catch(() => {});
   throw error;

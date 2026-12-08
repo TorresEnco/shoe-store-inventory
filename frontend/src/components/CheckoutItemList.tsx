@@ -23,13 +23,13 @@ export default function CheckoutItemList({ cart, onRemoveItem }: CheckoutItemLis
         {cart.map((item) => (
           <div
             key={item.variantId}
-            className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-stone-200"
+            className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-stone-200"
           >
-            <div className="flex items-center gap-2.5">
-              <div className="h-10 w-10 rounded-lg bg-stone-100 flex items-center justify-center text-lg">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <div className="h-10 w-10 shrink-0 rounded-lg bg-stone-100 flex items-center justify-center text-lg">
                 👞
               </div>
-              <div>
+              <div className="min-w-0 break-words">
                 <h4 className="text-xs font-bold text-stone-800">{item.name}</h4>
                 <p className="text-[10px] text-stone-400">
                   {item.brand} · {item.color}
@@ -39,7 +39,7 @@ export default function CheckoutItemList({ cart, onRemoveItem }: CheckoutItemLis
                 </p>
               </div>
             </div>
-            <div className="flex flex-col items-end gap-1">
+            <div className="ml-auto flex shrink-0 flex-col items-end gap-1">
               <span className="text-xs font-bold text-stone-800">
                 S/. {(item.unitPrice * item.quantity).toFixed(2)}
               </span>
