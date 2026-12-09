@@ -17,5 +17,5 @@ public interface UserRepositoryPort {
 
 	boolean existsByUsername(String username);
 
-	void lockForBootstrap();
+	void lockForAccountStateChanges();
 }

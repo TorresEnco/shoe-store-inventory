@@ -9,8 +9,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.nio.charset.StandardCharsets;
-
 @Component
 @Profile("bootstrap-admin")
 class BootstrapAdmin implements ApplicationRunner {
@@ -30,8 +28,8 @@ class BootstrapAdmin implements ApplicationRunner {
 		String username = required("TORRES_BOOTSTRAP_ADMIN_USERNAME").strip();
 		String fullName = required("TORRES_BOOTSTRAP_ADMIN_FULL_NAME").strip();
 		String password = required("TORRES_BOOTSTRAP_ADMIN_PASSWORD");
-		if (username.length() > 255 || fullName.length() > 255 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
-			throw new IllegalStateException("El nombre y el usuario admiten hasta 255 caracteres y la contraseña hasta 72 bytes.");
+		if (username.length() > 255 || fullName.length() > 255) {
+			throw new IllegalStateException("El nombre y el usuario admiten hasta 255 caracteres.");
 		}
 		users.createFirstAdmin(username, fullName, password);
 	}

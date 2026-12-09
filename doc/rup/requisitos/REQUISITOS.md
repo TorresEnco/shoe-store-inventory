@@ -60,6 +60,8 @@ Se conservan las reglas existentes de desactivación: la cuenta con usuario `adm
 
 El arranque de producción exige configuración externa de PostgreSQL y excluye la siembra de demostración. El aprovisionamiento inicial crea un administrador mediante una ejecución local sin servidor HTTP y se rechaza cuando ya hay un administrador activo. [SEC-02](../../AUDIT_REMEDIATION.md)
 
+Las contraseñas nuevas de empleados y del administrador inicial requieren al menos 15 caracteres y un máximo de 72 bytes codificados en UTF-8. El servidor las valida antes de cifrarlas. Las altas HTTP inválidas devuelven 400 con el motivo. Los cambios simultáneos de estado deben conservar al menos un administrador activo. Si la espera del bloqueo vence, el servidor devuelve 409 con un mensaje para reintentar. [Verificación AUD-02 y AUD-03](../pruebas/PRUEBAS.md#protección-de-cuentas-administrativas)
+
 ### RNF-04 Coste de las lecturas
 
 El catálogo, el historial y la analítica deben evitar consultas adicionales por cada producto o venta al cargar las relaciones que necesitan. El plan de carga conserva variantes, precios, estados, clientes, límites de fecha y alcance por empleado. **Criterio:** los escenarios sintéticos de regresión mantienen el presupuesto de consultas al crecer el volumen y comprueban los resultados; los tiempos se registran como evidencia local, sin prometer latencia de producción. El volumen operativo y el presupuesto HTTP objetivo siguen pendientes de confirmación antes de decidir paginación o índices. [Diseño D-10](../analisis-diseno/DISENO.md#d-10-plan-de-carga-de-listados) · [PERF-01](../../AUDIT_REMEDIATION.md)

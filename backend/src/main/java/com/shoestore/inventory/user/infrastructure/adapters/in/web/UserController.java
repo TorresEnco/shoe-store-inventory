@@ -2,6 +2,7 @@ package com.shoestore.inventory.user.infrastructure.adapters.in.web;
 
 import com.shoestore.inventory.user.application.ports.in.UserManagementUseCase;
 import com.shoestore.inventory.user.domain.exception.UserNotFoundException;
+import com.shoestore.inventory.user.domain.exception.InvalidPasswordException;
 import com.shoestore.inventory.user.domain.exception.UserDeactivationException;
 import com.shoestore.inventory.user.domain.model.User;
 import com.shoestore.inventory.user.infrastructure.adapters.in.web.dto.CreateUserRequest;
@@ -9,7 +10,9 @@ import com.shoestore.inventory.user.infrastructure.adapters.in.web.dto.UserRespo
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.shoestore.inventory.user.infrastructure.adapters.in.web.dto.LoginResponse;
 import jakarta.validation.Valid;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -60,6 +63,17 @@ public class UserController {
 			};
 			throw new ResponseStatusException(status, exception.getMessage(), exception);
 		}
+	}
+
+	@ExceptionHandler(InvalidPasswordException.class)
+	ProblemDetail invalidPassword(InvalidPasswordException exception) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+	}
+
+	@ExceptionHandler(PessimisticLockingFailureException.class)
+	ProblemDetail accountChangeInProgress() {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+				"Hay otro cambio de cuentas en curso. Intenta de nuevo.");
 	}
 
 	@ExceptionHandler(UserNotFoundException.class)

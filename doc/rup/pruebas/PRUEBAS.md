@@ -34,6 +34,18 @@ Confirma para RNF-02 que dos ventas concurrentes del último par no pueden compl
 
 ## Registro de resultados
 
+### Vista local para revisión del piloto
+
+- El 9 de diciembre de 2026, en `fix/admin-account-safeguards` sobre `b651efd` y con cambios locales, pasaron `npm run build`, `npm run lint`, los 12 casos de `node --test --test-isolation=none --test-reporter=tap tests/api.test.cjs` y el empaquetado Maven offline con `-DskipTests package`.
+- Se aplicaron las migraciones 000–002 a PostgreSQL 18.7 desechable. Con Spring en perfil `demo` y Vite en loopback, la interfaz y el PNG del QR respondieron 200. La comprobación HTTP a través de Vite verificó login, sesión, catálogo de cuatro productos, acceso a empleados para ADMIN con 200 y rechazo para CASHIER con 403. Ambos roles cerraron sesión y la sesión anterior recibió 401.
+- La vista quedó activa para revisión manual. En esta sesión quedan pendientes la prueba manual de caja y la aceptación del destino en HTTPS. El empaquetado omite las pruebas Maven. La ejecución integrada anterior del backend queda registrada abajo.
+
+### Protección de cuentas administrativas
+
+- El 9 de diciembre de 2026 pasaron 53 pruebas con `bash mvnw -o -B -ntp test`, caché temporal, Mockito como javaagent, Brave y siete clústeres PostgreSQL 18.7 desechables. No hubo fallos, errores ni omisiones. MockMvc comprobó 400 con detalle para 14 caracteres y 73 bytes UTF-8, y 201 con cifrado al llegar a 72 bytes. El caso de uso de aprovisionamiento rechazó una clave corta y aceptó el mínimo de 15 caracteres en la base de prueba.
+- La regresión de concurrencia observó en `pg_locks` que la segunda transacción esperaba. Tras confirmar la primera, la segunda recibió el rechazo de último administrador y la consulta final confirmó que quedaba un administrador activo. Todos los clústeres se detuvieron. Log local en `/tmp/torres-audit.UCxQzg/accounts-integration.log`.
+- Pasaron `npm run build`, `npm run lint`, los 12 casos de `node --test --test-isolation=none --test-reporter=tap tests/api.test.cjs` y el empaquetado Maven con `-DskipTests package`. Los artefactos locales quedan en `frontend/dist/` y `backend/target/inventory-0.0.1-SNAPSHOT.jar`. La aceptación del destino sigue pendiente.
+
 ### Corrección de dependencias del servidor
 
 - El 9 de diciembre de 2026, en `fix/backend-security-dependencies`, se actualizó Spring Boot a 4.1.3 y se fijó Tomcat 11.0.30 mediante la propiedad de su BOM. `bash mvnw -B -ntp -DskipTests package` pasó. En `BOOT-INF/lib` se confirmaron Jackson Core y Databind 3.1.8 y Tomcat Embed Core, EL y WebSocket 11.0.30. OSV devolvió cero coincidencias para las 76 coordenadas Maven empaquetadas, incluidos los once avisos de la auditoría anterior.

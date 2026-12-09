@@ -51,7 +51,7 @@ public class UserPersistenceAdapter implements UserRepositoryPort {
 	}
 
 	@Override
-	public void lockForBootstrap() {
+	public void lockForAccountStateChanges() {
 		jdbc.execute("SET LOCAL lock_timeout = '5s'");
 		jdbc.execute("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE");
 	}

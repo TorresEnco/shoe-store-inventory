@@ -4,6 +4,7 @@ import com.shoestore.inventory.user.application.ports.in.LoginUseCase;
 import com.shoestore.inventory.user.application.ports.in.UserManagementUseCase;
 import com.shoestore.inventory.user.application.ports.out.UserRepositoryPort;
 import com.shoestore.inventory.user.domain.exception.InvalidCredentialsException;
+import com.shoestore.inventory.user.domain.exception.InvalidPasswordException;
 import com.shoestore.inventory.user.domain.exception.UserNotFoundException;
 import com.shoestore.inventory.user.domain.exception.UserDeactivationException;
 import com.shoestore.inventory.user.domain.exception.UserDeactivationException.Reason;
@@ -13,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.List;
 
@@ -54,7 +56,14 @@ public class UserService implements LoginUseCase, UserManagementUseCase {
 	@Override
 	@Transactional
 	public User createUser(User user) {
-		user.setPassword(passwordEncoder.encode(user.getPassword()));
+		String password = user.getPassword();
+		if (password == null || password.isBlank() || password.codePointCount(0, password.length()) < 15) {
+			throw new InvalidPasswordException("La contraseña debe tener al menos 15 caracteres.");
+		}
+		if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+			throw new InvalidPasswordException("La contraseña admite hasta 72 bytes en UTF-8.");
+		}
+		user.setPassword(passwordEncoder.encode(password));
 		if (user.getActive() == null) {
 			user.setActive(Boolean.TRUE);
 		}
@@ -64,7 +73,7 @@ public class UserService implements LoginUseCase, UserManagementUseCase {
 	@Override
 	@Transactional
 	public void createFirstAdmin(String username, String fullName, String password) {
-		userRepositoryPort.lockForBootstrap();
+		userRepositoryPort.lockForAccountStateChanges();
 		if (userRepositoryPort.findAll().stream().anyMatch(UserService::isActiveAdmin)) {
 			throw new IllegalStateException("Ya existe un administrador activo.");
 		}
@@ -82,6 +91,7 @@ public class UserService implements LoginUseCase, UserManagementUseCase {
 	@Override
 	@Transactional
 	public User toggleUserStatus(Long userId, Long currentUserId) {
+		userRepositoryPort.lockForAccountStateChanges();
 		User user = userRepositoryPort.findById(userId)
 				.orElseThrow(() -> new UserNotFoundException("User not found with id " + userId));
 

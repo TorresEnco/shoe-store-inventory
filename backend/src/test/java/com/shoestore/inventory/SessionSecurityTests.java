@@ -334,6 +334,31 @@ class SessionSecurityTests {
         mvc.perform(get("/api/unclassified").session(session)).andExpect(status().isForbidden());
     }
 
+    @Test void enforcesPasswordLengthAndUtf8BytesWhenCreatingAnEmployee() throws Exception {
+        user.setRole(Role.ADMIN);
+        var session = login();
+        var token = csrf(session);
+        var body = """
+                {"fullName":"Empleado de prueba","username":"new-cashier","password":"%s","role":"CASHIER"}
+                """;
+        mvc.perform(post("/api/users").session(session).header("X-CSRF-TOKEN", token)
+                .contentType("application/json").content(body.formatted("a".repeat(14))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail")
+                        .value("La contraseña debe tener al menos 15 caracteres."));
+        mvc.perform(post("/api/users").session(session).header("X-CSRF-TOKEN", token)
+                .contentType("application/json").content(body.formatted("é".repeat(36) + "a")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail")
+                        .value("La contraseña admite hasta 72 bytes en UTF-8."));
+        verify(users, never()).save(any());
+
+        when(users.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        String passwordAtLimit = "é".repeat(36);
+        mvc.perform(post("/api/users").session(session).header("X-CSRF-TOKEN", token)
+                .contentType("application/json").content(body.formatted(passwordAtLimit)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.password").doesNotExist());
+        verify(users).save(argThat(saved -> encoder.matches(passwordAtLimit, saved.getPassword())));
+    }
+
     @Test void deactivationRevokesAccess() throws Exception {
         var session = login();
         user.setActive(false);
