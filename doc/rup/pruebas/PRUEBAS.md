@@ -34,6 +34,17 @@ Confirma para RNF-02 que dos ventas concurrentes del último par no pueden compl
 
 ## Registro de resultados
 
+### Corrección de dependencias del servidor
+
+- El 9 de diciembre de 2026, en `fix/backend-security-dependencies`, se actualizó Spring Boot a 4.1.3 y se fijó Tomcat 11.0.30 mediante la propiedad de su BOM. `bash mvnw -B -ntp -DskipTests package` pasó. En `BOOT-INF/lib` se confirmaron Jackson Core y Databind 3.1.8 y Tomcat Embed Core, EL y WebSocket 11.0.30. OSV devolvió cero coincidencias para las 76 coordenadas Maven empaquetadas, incluidos los once avisos de la auditoría anterior.
+- Con `bash mvnw -o -B -ntp test`, caché temporal, Mockito como javaagent, Brave y siete clústeres PostgreSQL 18.7 nuevos, pasaron 52 pruebas sin fallos, errores ni omisiones. Incluyeron el recorrido real de caja, catálogo y Yape. El JAR arrancó con `java -jar` y perfil `prod` contra el clúster aislado de contexto. El endpoint CSRF emitió una cookie con `Secure`, `HttpOnly` y `SameSite=Lax`. La consulta anónima a `/api/auth/me` devolvió 401. El proceso y los clústeres se detuvieron. Logs locales en `/tmp/torres-audit.UCxQzg/upgrade-*.log`. La verificación del proxy HTTPS queda para Oracle.
+
+### Auditoría previa al piloto
+
+El 9 de diciembre de 2026 se verificó `3a90b1b` en Linux. Pasaron `npm run build`, `npm run lint` y los 12 casos de `node --test --test-isolation=none --test-reporter=tap tests/api.test.cjs`. Maven offline con copia de caché y Mockito como javaagent pasó primero con 45 ejecutadas y 7 omitidas. Con PostgreSQL 18.7 de paquetes firmados, siete clústeres nuevos de loopback y Brave, `bash mvnw -o -B -ntp test` pasó los 52 casos, sin fallos, errores u omisiones. Incluye 14 pruebas de SessionSecurityTests, contexto, caja/catálogo/Yape, concurrencia, clientes, historial, analítica y rendimiento. Cada variable JDBC apuntó a su propio clúster y todos se detuvieron. Log local temporal en `/tmp/torres-audit.UCxQzg/integration.log`.
+
+Se contrastaron las 123 coordenadas Maven del classpath de Surefire con OSV y el lockfile del frontend con npm audit. Los resultados, límites y pendientes del destino figuran en la [auditoría](../../AUDIT_REMEDIATION.md#auditoría-de-seguridad-previa-al-piloto--9-de-diciembre-de-2026). Esta ejecución cubre el navegador automatizado. El teléfono, el lector de pantalla y el proxy HTTPS se comprobarán en el piloto.
+
 ### Verificación en la sesión administrada Linux
 
 - El 7 de diciembre de 2026, en `feature/yape-manual-payment` sobre `70b398f`, pasaron `npm run build`, `npm run lint` y las 12 pruebas de `node tests/api.test.cjs` con Node 26.14.0. `cmp` confirmó que `dist/payments/yape-estilo-torres.png` coincide byte por byte con el PNG fuente. La lectura del QR sigue respaldada por la comprobación previa del comercio.
