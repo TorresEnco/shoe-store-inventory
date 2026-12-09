@@ -1,0 +1,5 @@
+# Copy to application.properties in this directory and fill in local values.
+# Start Maven from backend/ so Spring loads config/application.properties.
+spring.datasource.url=jdbc:postgresql://localhost:5432/NOMBRE_BASE
+spring.datasource.username=USUARIO_POSTGRESQL
+spring.datasource.password=CONTRASENA_POSTGRESQL

@@ -1,115 +1,50 @@
-/**
- * CheckoutYapeSection.tsx
- *
- * Compact Yape / Plin panel with a clean 140px QR code, copyable phone number,
- * and registered titular name.
- */
-
 import { useState } from 'react';
+import type { PaymentType } from '../services/api';
 
 interface CheckoutYapeSectionProps {
-  total: number;
+  paymentType: PaymentType;
+  onPaymentChange: (payment: PaymentType) => void;
+  received: boolean;
+  onReceivedChange: (received: boolean) => void;
+  totalPrice: number;
 }
 
-export default function CheckoutYapeSection({ total }: CheckoutYapeSectionProps) {
-  const [copied, setCopied] = useState(false);
-  const phoneNumber = '987 654 321';
-
-  const handleCopyPhone = async () => {
-    try {
-      await navigator.clipboard.writeText(phoneNumber.replace(/\s+/g, ''));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
+export default function CheckoutYapeSection({ paymentType, onPaymentChange, received, onReceivedChange, totalPrice }: CheckoutYapeSectionProps) {
+  const [imageStatus, setImageStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const qrPath = '/payments/yape-estilo-torres.png';
 
   return (
-    <div className="flex flex-col items-center gap-2.5 rounded-2xl bg-white p-3.5 border border-stone-200 shadow-xs">
-      <span className="flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-0.5 text-[11px] font-semibold text-stone-700">
-        <span className="h-2 w-2 rounded-full bg-amber-accent" />
-        Escanea con App Yape o Plin
-      </span>
-
-      {/* Compact QR Code Container (max width 160px) */}
-      <div className="flex flex-col items-center justify-center p-2 rounded-2xl bg-cream border border-stone-200 max-w-[160px] w-full">
-        <svg
-          viewBox="0 0 160 160"
-          className="h-28 w-28 text-leather"
-          fill="currentColor"
-          aria-label="Código QR Yape Plin"
-        >
-          {/* Outer frame & finder patterns */}
-          <rect x="10" y="10" width="40" height="40" rx="8" fill="currentColor" />
-          <rect x="18" y="18" width="24" height="24" rx="4" fill="#FAF8F5" />
-          <rect x="24" y="24" width="12" height="12" rx="2" fill="currentColor" />
-
-          <rect x="110" y="10" width="40" height="40" rx="8" fill="currentColor" />
-          <rect x="118" y="18" width="24" height="24" rx="4" fill="#FAF8F5" />
-          <rect x="124" y="24" width="12" height="12" rx="2" fill="currentColor" />
-
-          <rect x="10" y="110" width="40" height="40" rx="8" fill="currentColor" />
-          <rect x="18" y="118" width="24" height="24" rx="4" fill="#FAF8F5" />
-          <rect x="24" y="124" width="12" height="12" rx="2" fill="currentColor" />
-
-          {/* Data modules */}
-          <rect x="60" y="15" width="10" height="10" rx="2" />
-          <rect x="75" y="20" width="10" height="15" rx="2" />
-          <rect x="90" y="15" width="10" height="10" rx="2" />
-          <rect x="60" y="40" width="25" height="10" rx="2" />
-          <rect x="20" y="65" width="15" height="10" rx="2" />
-          <rect x="40" y="65" width="10" height="25" rx="2" />
-          <rect x="115" y="65" width="30" height="10" rx="2" />
-          <rect x="125" y="85" width="15" height="20" rx="2" />
-          <rect x="60" y="115" width="15" height="10" rx="2" />
-          <rect x="85" y="110" width="15" height="20" rx="2" />
-          <rect x="110" y="130" width="20" height="15" rx="2" />
-          <rect x="135" y="125" width="15" height="15" rx="2" />
-
-          {/* Center verification badge */}
-          <circle cx="80" cy="80" r="16" fill="#5C3D28" />
-          <circle cx="80" cy="80" r="12" fill="#FAF8F5" />
-          <path
-            d="M75 80l3.5 3.5 7-7"
-            fill="none"
-            stroke="#5C3D28"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-
-        <span className="mt-1 text-[10px] font-medium text-stone-500">
-          Monto: S/. {total.toFixed(2)}
-        </span>
-      </div>
-
-      {/* Phone number & Titular */}
-      <div className="w-full rounded-xl bg-stone-50 p-2.5 text-left border border-stone-100">
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-stone-400">
-              Número de Celular
-            </span>
-            <p className="text-sm font-bold text-stone-900 tracking-wide">{phoneNumber}</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleCopyPhone}
-            className="flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 shadow-2xs transition-all active:scale-95 hover:bg-stone-50"
-          >
-            📋 {copied ? '¡Copiado!' : 'Copiar'}
-          </button>
+    <section className="my-4 space-y-3" aria-label="Método de pago">
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-semibold text-stone-800">Método de pago</legend>
+        <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+          {([['CASH', 'Efectivo'], ['YAPE_PLIN', 'Yape']] as const).map(([value, label]) => (
+            <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-3 text-sm text-stone-800 has-checked:border-leather has-checked:bg-cream">
+              <input type="radio" name="payment-method" value={value} checked={paymentType === value}
+                onChange={() => { setImageStatus('loading'); onPaymentChange(value); }}
+                className="h-4 w-4 accent-leather" />
+              {label}
+            </label>
+          ))}
         </div>
-        <div className="mt-1.5 pt-1.5 border-t border-stone-200/80">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-stone-400">
-            Titular Registrado
-          </span>
-          <p className="text-xs font-bold text-stone-800">Comercial Torres E.I.R.L.</p>
+      </fieldset>
+      {paymentType === 'YAPE_PLIN' && (
+        <div className="space-y-3">
+          <p className="text-sm text-stone-800">Paga S/. {totalPrice.toFixed(2)} a <strong>Roger Edgar Torres Romero</strong>.</p>
+          <img src={qrPath} alt="QR de Yape de Roger Edgar Torres Romero" className="mx-auto h-auto w-full max-w-sm rounded-xl"
+            onLoad={() => setImageStatus('ready')}
+            onError={() => { setImageStatus('error'); onReceivedChange(false); }} />
+          {imageStatus === 'loading' && <p role="status" className="text-sm text-stone-600">Cargando QR…</p>}
+          {imageStatus === 'error' && <p role="alert" className="text-sm text-rose-700">No se pudo cargar el QR. Recarga la página o selecciona efectivo.</p>}
+          {imageStatus === 'ready' && <a href={qrPath} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-leather underline underline-offset-4">Ampliar QR (nueva pestaña)</a>}
+          <p className="text-sm text-stone-600">Comprueba en Yape que recibiste el importe completo. Mostrar el QR no confirma el pago.</p>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-stone-300 bg-white p-3 text-sm text-stone-800">
+            <input id="yape-received" type="checkbox" checked={received} disabled={imageStatus !== 'ready'}
+              onChange={event => onReceivedChange(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-leather" />
+            He verificado la recepción del pago de S/. {totalPrice.toFixed(2)}
+          </label>
         </div>
-      </div>
-    </div>
+      )}
+    </section>
   );
 }

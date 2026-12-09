@@ -42,7 +42,7 @@ export default function EmployeeRegistrationForm({ onCreate }: EmployeeRegistrat
       <h3 className="text-sm font-bold text-stone-800">Registrar Nuevo Empleado</h3>
       <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Nombre Completo" className="w-full rounded-xl bg-[#FAF4EE] px-3 py-2.5 text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-leather/30" />
       <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Usuario" className="w-full rounded-xl bg-[#FAF4EE] px-3 py-2.5 text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-leather/30" />
-      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Contraseña" className="w-full rounded-xl bg-[#FAF4EE] px-3 py-2.5 text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-leather/30" />
+      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required aria-label="Contraseña" placeholder="Contraseña (mínimo 15 caracteres)" className="w-full rounded-xl bg-[#FAF4EE] px-3 py-2.5 text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-leather/30" />
       <div className="flex gap-2">
         {(['CASHIER', 'ADMIN'] as const).map((option) => (
           <button key={option} type="button" onClick={() => setRole(option)} className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition-all active:scale-95 ${role === option ? 'bg-leather-dark text-white shadow-sm' : 'border border-stone-200 bg-stone-50 text-stone-600'}`}>

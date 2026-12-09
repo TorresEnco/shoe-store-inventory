@@ -1,11 +1,16 @@
-/** Fixed mobile bottom navigation for the Comercial Torres POS shell. */
+/**
+ * BottomNavBar.tsx
+ *
+ * Fixed mobile bottom navigation with three touch targets for the
+ * Comercial Torres POS shell.
+ */
 
 import type { TabType } from '../types/navigation';
 
 interface BottomNavBarProps {
+  admin: boolean;
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
-  userRole?: 'ADMIN' | 'CASHIER';
 }
 
 // ─── Tab definitions ────────────────────────────────────────────────────────
@@ -83,9 +88,7 @@ const NAV_ITEMS: NavItem[] = [
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export default function BottomNavBar({ activeTab, onTabChange, userRole }: BottomNavBarProps) {
-  const navItems = userRole === 'CASHIER' ? NAV_ITEMS.filter((item) => item.id !== 'metrics') : NAV_ITEMS;
-
+export default function BottomNavBar({ activeTab, onTabChange, admin }: BottomNavBarProps) {
   return (
     <nav
       role="tablist"
@@ -93,7 +96,7 @@ export default function BottomNavBar({ activeTab, onTabChange, userRole }: Botto
       className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-stone-200 z-40 safe-area-pb"
     >
       <div className="flex items-stretch">
-        {navItems.map(({ id, label, icon }) => {
+        {NAV_ITEMS.filter(item => admin || item.id !== 'metrics').map(({ id, label, icon }) => {
           const isActive = id === activeTab;
           return (
             <button
@@ -105,7 +108,7 @@ export default function BottomNavBar({ activeTab, onTabChange, userRole }: Botto
               aria-label={label}
               onClick={() => onTabChange(id)}
               className={[
-                'flex flex-1 flex-col items-center justify-center gap-0.5 py-2.5 px-1',
+                'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2.5 px-1',
                 'transition-colors duration-150 active:scale-95',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leather/50',
                 isActive

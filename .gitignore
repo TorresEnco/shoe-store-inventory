@@ -1,0 +1,16 @@
+# Backend / Java / Maven
+.idea/
+backend/target/
+backend/.idea/
+backend/*.iml
+backend/config/application.properties
+backend/config/LOCAL_ACCESS.md
+
+# Frontend / React / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+
+# Operating System files
+.DS_Store
+Thumbs.db

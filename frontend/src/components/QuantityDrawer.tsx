@@ -1,3 +1,4 @@
+import SheetDialog from './SheetDialog';
 /**
  * QuantityDrawer.tsx
  *
@@ -13,7 +14,7 @@
  * Animation: CSS translate-y on the sheet + opacity on the backdrop.
  */
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { CartItem } from '../types/cart';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -36,7 +37,7 @@ export interface DrawerVariant {
 }
 
 interface QuantityDrawerProps {
-  variant: DrawerVariant | null; // null = closed
+  variant: DrawerVariant;
   onConfirm: (item: CartItem) => void;
   onCancel: () => void;
 }
@@ -47,13 +48,10 @@ function formatSoles(n: number): string {
   return `S/. ${n.toFixed(2)}`;
 }
 
-/**
- * Clamps a raw string to a valid price.
- * Returns the previous value if the input is non-numeric or negative.
- */
-function parsePrice(raw: string, fallback: number): number {
-  const parsed = parseFloat(raw);
-  return isNaN(parsed) || parsed < 0 ? fallback : parsed;
+function parsePrice(raw: string): number | null {
+  const decimal = /^(?:\d+(?:\.\d{0,2}0*)?|\.\d{1,2}0*)$/;
+  const parsed = Number(raw);
+  return decimal.test(raw) && parsed > 0 && parsed < 1e36 ? parsed : null;
 }
 
 // ─── Stepper button ───────────────────────────────────────────────────────────
@@ -94,7 +92,7 @@ export default function QuantityDrawer({ variant, onConfirm, onCancel }: Quantit
    * qty — typable + stepper, clamped to [1, maxStock].
    * Stored as a number; the <input> converts the raw string on blur/change.
    */
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(variant.existingQty > 0 ? variant.existingQty : 1);
 
   /**
    * unitPrice — the per-pair price the cashier will charge.
@@ -102,34 +100,11 @@ export default function QuantityDrawer({ variant, onConfirm, onCancel }: Quantit
    * Stored as a string while the cashier is typing (so "12" doesn't
    * round-trip to "12.00" mid-edit), then parsed on confirm/blur.
    */
-  const [unitPriceStr, setUnitPriceStr] = useState('');
-
-  // ── Seed state whenever the drawer opens for a new variant ──────────────────
-  useEffect(() => {
-    if (variant) {
-      setQty(variant.existingQty > 0 ? variant.existingQty : 1);
-      // Re-seed the negotiated price from whatever is already in the cart,
-      // falling back to the catalogue price for first-time opens.
-      setUnitPriceStr(variant.existingUnitPrice.toFixed(2));
-    }
-  }, [variant]);
-
-  if (!variant) {
-    // Render the closed sheet (invisible) so the slide-out animation works.
-    return (
-      <>
-        <div aria-hidden="true"
-          className="fixed inset-0 z-[60] bg-black/40 opacity-0 pointer-events-none transition-opacity duration-300" />
-        <div role="dialog" aria-modal="true" aria-hidden="true"
-          className="fixed bottom-0 left-0 right-0 z-[70] max-w-md mx-auto rounded-t-3xl bg-white px-5 pt-4 pb-8 shadow-2xl translate-y-full transition-transform duration-300 ease-out">
-          <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-stone-200" />
-        </div>
-      </>
-    );
-  }
+  const [unitPriceStr, setUnitPriceStr] = useState(() => variant.existingUnitPrice.toFixed(2));
 
   // ── Derived ─────────────────────────────────────────────────────────────────
-  const parsedUnitPrice = parsePrice(unitPriceStr, variant.catalogPrice);
+  const enteredPrice = parsePrice(unitPriceStr);
+  const parsedUnitPrice = enteredPrice ?? variant.catalogPrice;
   const subtotal = parsedUnitPrice * qty;
   const isDiscounted = parsedUnitPrice < variant.catalogPrice - 0.001;
   const isPremium    = parsedUnitPrice > variant.catalogPrice + 0.001;
@@ -147,10 +122,11 @@ export default function QuantityDrawer({ variant, onConfirm, onCancel }: Quantit
 
   /** On blur, normalise the price string to 2 decimal places. */
   const handlePriceBlur = () => {
-    setUnitPriceStr(parsedUnitPrice.toFixed(2));
+    if (enteredPrice !== null) setUnitPriceStr(enteredPrice.toFixed(2));
   };
 
   const handleConfirm = () => {
+    if (enteredPrice === null) return;
     onConfirm({
       shoeId: variant.shoeId,
       variantId: variant.variantId,
@@ -166,19 +142,9 @@ export default function QuantityDrawer({ variant, onConfirm, onCancel }: Quantit
   };
 
   return (
-    <>
-      {/* ── Backdrop ────────────────────────────────────────────────────────── */}
-      <div
-        aria-hidden="true"
-        onClick={onCancel}
-        className="fixed inset-0 z-[60] bg-black/40 opacity-100 transition-opacity duration-300"
-      />
-
+    <SheetDialog label={`Agregar ${variant.name} talla ${variant.size}`} onClose={onCancel}>
       {/* ── Sheet ───────────────────────────────────────────────────────────── */}
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Agregar ${variant.name} talla ${variant.size}`}
         className={[
           'fixed bottom-0 left-0 right-0 z-[70] max-w-md mx-auto',
           'rounded-t-3xl bg-white px-5 pt-4 pb-8 shadow-2xl',
@@ -277,11 +243,13 @@ export default function QuantityDrawer({ variant, onConfirm, onCancel }: Quantit
               type="number"
               inputMode="decimal"
               step="0.01"
-              min="0"
+              min="0.01"
               value={unitPriceStr}
               onChange={(e) => setUnitPriceStr(e.target.value)}
               onBlur={handlePriceBlur}
               aria-label="Precio unitario de venta en soles"
+              aria-invalid={enteredPrice === null}
+              aria-describedby={enteredPrice === null ? 'drawer-price-error' : undefined}
               className={[
                 'w-full rounded-xl border py-2.5 pl-10 pr-4',
                 'text-right text-base font-bold tabular-nums',
@@ -296,6 +264,11 @@ export default function QuantityDrawer({ variant, onConfirm, onCancel }: Quantit
               ].join(' ')}
             />
           </div>
+          {enteredPrice === null && (
+            <p id="drawer-price-error" role="alert" className="mt-1.5 text-xs font-semibold text-rose-700">
+              Introduce un precio mayor a cero y con hasta dos decimales.
+            </p>
+          )}
 
           {/* Discount / premium amount hint */}
           {(isDiscounted || isPremium) && (
@@ -337,17 +310,19 @@ export default function QuantityDrawer({ variant, onConfirm, onCancel }: Quantit
           <button
             type="button"
             onClick={handleConfirm}
+            disabled={enteredPrice === null}
             className={[
               'flex-[2] rounded-xl bg-leather py-3',
               'text-sm font-bold text-white shadow-md',
               'transition-all duration-150 active:scale-[0.98] hover:bg-leather-dark',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leather/50',
+              'disabled:opacity-50',
             ].join(' ')}
           >
             + Agregar a la Venta
           </button>
         </div>
       </div>
-    </>
+    </SheetDialog>
   );
 }

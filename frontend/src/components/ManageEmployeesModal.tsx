@@ -12,35 +12,31 @@ import DeactivateEmployeeDialog from './DeactivateEmployeeDialog';
 import EmployeeCard from './EmployeeCard';
 import EmployeeRegistrationForm from './EmployeeRegistrationForm';
 interface ManageEmployeesModalProps {
-  isOpen: boolean;
   onClose: () => void;
   currentUser: UserProfile;
 }
 
-export default function ManageEmployeesModal({ isOpen, onClose, currentUser }: ManageEmployeesModalProps) {
+export default function ManageEmployeesModal({ onClose, currentUser }: ManageEmployeesModalProps) {
   const [users, setUsers] = useState<ApiUser[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
   const [pendingDeactivation, setPendingDeactivation] = useState<ApiUser | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
-    setIsLoading(true);
-    setErrorMessage(null);
+    let active = true;
     getUsers()
-      .then(setUsers)
-      .catch((err) => setErrorMessage(err instanceof Error ? err.message : 'No se pudo cargar la lista de empleados.'))
-      .finally(() => setIsLoading(false));
-  }, [isOpen]);
+      .then((result) => { if (active) setUsers(result); })
+      .catch((err: unknown) => { if (active) setErrorMessage(err instanceof Error ? err.message : 'No se pudo cargar la lista de empleados.'); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!errorMessage) return;
     const timer = setTimeout(() => setErrorMessage(null), 4000);
     return () => clearTimeout(timer);
   }, [errorMessage]);
-
-  if (!isOpen) return null;
 
   const handleCreateUser = async (payload: CreateUserPayload): Promise<boolean> => {
     setErrorMessage(null);
@@ -58,7 +54,7 @@ export default function ManageEmployeesModal({ isOpen, onClose, currentUser }: M
     setErrorMessage(null);
     setIsUpdating(true);
     try {
-      const updated = await toggleUserStatus(id, currentUser.id);
+      const updated = await toggleUserStatus(id);
       setUsers((prev) => prev.map((user) => (user.id === id ? updated : user)));
       setPendingDeactivation(null);
     } catch (err) {
@@ -115,7 +111,7 @@ export default function ManageEmployeesModal({ isOpen, onClose, currentUser }: M
             )}
           </section>
 
-          <EmployeeRegistrationForm onCreate={handleCreateUser} />
+          {!isLoading && <EmployeeRegistrationForm onCreate={handleCreateUser} />}
         </div>
       </div>
 

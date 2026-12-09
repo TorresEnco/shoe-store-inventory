@@ -9,26 +9,22 @@ import { createPortal } from 'react-dom';
 import { getCustomers, type ApiCustomer } from '../services/api';
 
 interface CustomerDirectoryModalProps {
-  isOpen: boolean;
   onClose: () => void;
 }
 
-export default function CustomerDirectoryModal({ isOpen, onClose }: CustomerDirectoryModalProps) {
+export default function CustomerDirectoryModal({ onClose }: CustomerDirectoryModalProps) {
   const [customers, setCustomers] = useState<ApiCustomer[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
-    setIsLoading(true);
-    setError(null);
+    let active = true;
     getCustomers()
-      .then(setCustomers)
-      .catch(() => setError('No se pudo cargar el directorio de clientes.'))
-      .finally(() => setIsLoading(false));
-  }, [isOpen]);
-
-  if (!isOpen) return null;
+      .then((result) => { if (active) setCustomers(result); })
+      .catch(() => { if (active) setError('No se pudo cargar el directorio de clientes.'); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs">

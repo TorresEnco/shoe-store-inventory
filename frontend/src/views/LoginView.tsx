@@ -6,30 +6,29 @@
  */
 
 import { useState, type FormEvent } from 'react';
-import { login, type AuthUser } from '../services/api';
 
 interface LoginViewProps {
-  onLogin: (user: AuthUser) => void;
+  onLogin: (username: string, password: string) => Promise<void>;
+  notice?: string;
 }
 
-export default function LoginView({ onLogin }: LoginViewProps) {
+export default function LoginView({ onLogin, notice }: LoginViewProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsLoading(true);
-    setError(null);
+    if (busy) return;
+    const data = new FormData(e.currentTarget);
+    setBusy(true);
+    setError('');
     try {
-      const user = await login({ username, password });
-      onLogin(user);
-    } catch {
-      setError('Usuario o contraseña incorrectos. Verifica tus credenciales.');
+      await onLogin(String(data.get('username')), String(data.get('password')));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo iniciar sesión.');
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
@@ -69,11 +68,10 @@ export default function LoginView({ onLogin }: LoginViewProps) {
             </svg>
             <input
               id="username"
+              required
               name="username"
               type="text"
               autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
               placeholder="carlos_torres"
               className="w-full bg-[#FAF4EE] border-none rounded-2xl pl-11 pr-4 py-3.5 text-sm text-stone-800 placeholder-stone-400 focus:ring-2 focus:ring-leather/30 focus:outline-none"
             />
@@ -91,11 +89,10 @@ export default function LoginView({ onLogin }: LoginViewProps) {
             </svg>
             <input
               id="password"
+              required
               name="password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
               placeholder="Introduce tu contraseña"
               className="w-full bg-[#FAF4EE] border-none rounded-2xl pl-11 pr-12 py-3.5 text-sm text-stone-800 placeholder-stone-400 focus:ring-2 focus:ring-leather/30 focus:outline-none"
             />
@@ -114,22 +111,13 @@ export default function LoginView({ onLogin }: LoginViewProps) {
           </div>
         </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700"
-          >
-            <span aria-hidden="true">⚠️</span>
-            <span>{error}</span>
-          </div>
-        )}
-
+        {(error || notice) && <p role="alert" className="text-sm text-red-700">{error || notice}</p>}
         <button
+          disabled={busy}
           type="submit"
-          disabled={isLoading}
-          className="w-full py-4 bg-leather hover:bg-leather-dark text-white font-bold rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full py-4 bg-leather hover:bg-leather-dark text-white font-bold rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
         >
-          {isLoading ? 'Verificando...' : 'Iniciar Sesión ➔'}
+          {busy ? 'Iniciando sesión…' : 'Iniciar sesión'}
         </button>
       </form>
 

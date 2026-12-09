@@ -8,7 +8,7 @@ import type { CartItem } from '../types/cart';
 
 interface CheckoutItemListProps {
   cart: CartItem[];
-  onRemoveItem: (shoeId: string, size: number) => void;
+  onRemoveItem: (variantId: number) => void;
 }
 
 export default function CheckoutItemList({ cart, onRemoveItem }: CheckoutItemListProps) {
@@ -18,19 +18,18 @@ export default function CheckoutItemList({ cart, onRemoveItem }: CheckoutItemLis
         <span className="text-xs font-bold text-stone-600 uppercase tracking-wider">
           Artículos en Orden
         </span>
-        <span className="text-[10px] text-stone-400">Lote #PE-204</span>
       </div>
       <div className="flex flex-col gap-2">
         {cart.map((item) => (
           <div
-            key={`${item.shoeId}-${item.size}`}
-            className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-stone-200"
+            key={item.variantId}
+            className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-stone-200"
           >
-            <div className="flex items-center gap-2.5">
-              <div className="h-10 w-10 rounded-lg bg-stone-100 flex items-center justify-center text-lg">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <div className="h-10 w-10 shrink-0 rounded-lg bg-stone-100 flex items-center justify-center text-lg">
                 👞
               </div>
-              <div>
+              <div className="min-w-0 break-words">
                 <h4 className="text-xs font-bold text-stone-800">{item.name}</h4>
                 <p className="text-[10px] text-stone-400">
                   {item.brand} · {item.color}
@@ -40,13 +39,13 @@ export default function CheckoutItemList({ cart, onRemoveItem }: CheckoutItemLis
                 </p>
               </div>
             </div>
-            <div className="flex flex-col items-end gap-1">
+            <div className="ml-auto flex shrink-0 flex-col items-end gap-1">
               <span className="text-xs font-bold text-stone-800">
                 S/. {(item.unitPrice * item.quantity).toFixed(2)}
               </span>
               <button
                 type="button"
-                onClick={() => onRemoveItem(item.shoeId, item.size)}
+                onClick={() => onRemoveItem(item.variantId)}
                 className="text-[10px] font-semibold text-rose-600 hover:text-rose-800 flex items-center gap-0.5 active:scale-95"
               >
                 🗑️ Quitar
